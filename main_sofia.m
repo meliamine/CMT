@@ -1,10 +1,23 @@
 % Projet CMT - PM2.5 Sofia
-% Periode : janvier 2024
-
 % Clean up the environnment of work
 clear;
 clc;
 close all;
+
+%% Selection of the study period
+
+month = input('Enter the month (1-12): ');
+year = input('Enter the year: ');
+
+% Explication: 
+% || = ou
+% mod(month,1) ~= 0 --> Le mois n'est pas un nombre entier.
+if month < 1 || month > 12 || mod(month,1) ~= 0
+    error('Invalid month. Enter an integer between 1 and 12.');
+end
+
+period = sprintf('%02d_%04d', month, year);
+folder = ['data_' period];
 
 %% 1. Geographic boundaries and box dimensions
 
@@ -14,20 +27,21 @@ lat_south = 42.60;  % [°]
 lon_west = 23.10;   % [°]
 lon_east = 23.60;   % [°]
 
-% Define the dimentions of our box
-% Tanks to a website, we found:
+% Define the dimensions of our box
+% Thanks to a website, we found:
 width_box_sofia = 40.76 * 10^3; % [m]
-height_box_sofia = 27.8 * 10^3; % [km]
+height_box_sofia = 27.8 * 10^3; % [m]
 
-fprintf('Longueur Nord-Sud : %.2f m\n', height_box_sofia);
-fprintf('Longueur Est-Ouest : %.2f m\n', width_box_sofia);
+
+fprintf('North-South length: %.2f m\n', height_box_sofia);
+fprintf('East-West length: %.2f m\n', width_box_sofia);
 
 % Area of the box
 A_box_sofia = width_box_sofia * height_box_sofia; % [m^2]
 
-fprintf('Surface : %.2f m^2\n', A_box_sofia);
+fprintf('Area: %.2f m^2\n', A_box_sofia);
 
-%% 2. Import the data for January 2024
+%% 2. Import the data for the selected period
 
 % Format des fichiers data = NetCDF (.nc)
 % Ce format stock en 3 dimensisions (lattitude, longitude, temps)
@@ -44,7 +58,7 @@ project_folder = fileparts(mfilename('fullpath'));
 % fullfile() --> permet de construire le chemin complet vers ton fichier en
 % assemblant le dossier principal et le sous dossier.
 % Donc file_vent est le chemin d'accès au fichier et non ces valeurs.
-file_vent = fullfile(project_folder, 'data_01_2024', 'vent_01_2024.nc');
+file_vent = fullfile(project_folder, folder, ['vent_' period '.nc']);
 
 % Define wind's variables 
 u10 = ncread(file_vent, 'u10');
@@ -54,7 +68,7 @@ lon_wind = ncread(file_vent, 'longitude');
 time_wind = ncread(file_vent, 'valid_time');
 
 % Import: mixing layer height data
-file_height = fullfile(project_folder, 'data_01_2024', 'hauteur_01_2024.nc');
+file_height = fullfile(project_folder, folder, ['hauteur_' period '.nc']);
 
 % Define height's variable
 blh = ncread(file_height, 'blh');
@@ -63,7 +77,7 @@ lon_height = ncread(file_height, 'longitude');
 time_height = ncread(file_height, 'valid_time');
 
 % Import: temperature data
-file_temperature = fullfile(project_folder, 'data_01_2024', 'temperature_01_2024.nc');
+file_temperature = fullfile(project_folder, folder, ['temperature_' period '.nc']);
 
 % Define temperature's variables
 t2m = ncread(file_temperature, 't2m');
@@ -72,7 +86,7 @@ lon_temperature = ncread(file_temperature, 'longitude');
 time_temperature = ncread(file_temperature, 'valid_time');
 
 % Import: concentration data
-file_concentration_PM_25 = fullfile(project_folder, 'data_01_2024', 'PM2.5_concentration_reduced_01_2024.nc');
+file_concentration_PM_25 = fullfile(project_folder, folder, ['PM2.5_concentration_reduced_' period '.nc']);
 
 % Define concentration's variables
 pm2p5 = ncread(file_concentration_PM_25, 'pm2p5');
@@ -100,18 +114,33 @@ time_wind = datetime(1970,1,1) + seconds(double(time_wind));
 time_height = datetime(1970,1,1) + seconds(double(time_height));
 time_temperature = datetime(1970,1,1) + seconds(double(time_temperature));
 
-% Convert CAMS time in hour to datetime
-time_concentration = datetime(2024,1,1) + hours(time_concentration);
+
+
+% IMPORTANT: For each new period, check the time reference of the CAMS
+% data using the following command:
+
+ncreadatt(file_concentration_PM_25, 'time', 'units')
+
+% Check whether the hours are counted from the first day of the month,
+% the first day of the year, or another reference date.
+% Adjust the reference date in datetime() below if necessary.
+
+% Convert CAMS time from hours to datetime
+time_concentration = datetime(year,month,1) + hours(time_concentration);
+
 
 % Check temporal consistency
 % Explication:
 % La fonction isequal compare si les deux tableaux sont égaux.
 % Si oui, elle renvoie 1, sinon 0.
-% C'éttait un test, pas nécessaire de le laisser dans le code
-% isequal(time_wind, time_height)
-% isequal(time_wind, time_temperature)
-% isequal(time_wind, time_concentration)
+% Cela permet d'arrêter le programme si les données ne correspondent pas aux mêmes heures.
 
+if ~isequal(time_wind, time_height) || ...
+   ~isequal(time_wind, time_temperature) || ...
+   ~isequal(time_wind, time_concentration)
+
+    error('Temporal inconsistency between datasets.');
+end
 
 % Geographic selection
 
@@ -273,11 +302,12 @@ vd = 0.0018;
 
 
 % Emission rate q(t)
-% Import emission rate qi [kg/m²h]
-% On extrait la variable q contenue dans emission_data
-file_emission = fullfile(project_folder, 'data_01_2024', 'emission_rate_01_2024.mat');
-emission_data = load(file_emission);
-qi = emission_data.q / 3600; % [kg/m²/s]
+
+% Calculate the hourly emission flux for the selected period [kg/m²/h]
+q = emission_rate(month, year, lat_north, lat_south, lon_west, lon_east, A_box_sofia);
+
+% Convert emission rate to kg/m²/s
+qi = q / 3600;
 
 
 
@@ -301,18 +331,91 @@ Ri_ug = Ri * 1e9;
 
 Ri_hour = Ri * 1e9 * 3600;
 
-%Compare Ri et H
+
+
+%% 6. Analysis of Ri
+
+% Analysis 1: Order of magnitude
+emission = qi ./ H;
+deposition = vd .* C_i ./ H;
+transport = wind_speed ./ delta_x .* (C_i0 - C_i);
+
+fprintf('Emission : %.3e\n', mean(abs(emission)));
+fprintf('Deposition : %.3e\n', mean(abs(deposition)));
+fprintf('Transport : %.3e\n', mean(abs(transport)));
+fprintf('Ri : %.3e\n', mean(abs(Ri)));
+
+% Analysis 2: Temporal evolution of Ri
+t_Ri = t(1:end-1);
+
 figure;
-
-subplot(2,1,1);
-plot(Ri_hour);
-ylabel('Ri [µg/m³/h]');
-title('Residual term');
+plot(t_Ri/86400, Ri*1e9);
+xlabel('Time [days]');
+ylabel('Ri [µg/m³/s]');
+title(['Temporal evolution of Ri - ' period], 'Interpreter', 'none');
+yline(0, '--k');
 grid on;
 
-subplot(2,1,2);
-plot(H);
-ylabel('H [m]');
-xlabel('Time [h]');
-title('Boundary layer height');
+% Analysis 3: Mean diurnal profile of Ri
+hour_of_day = mod(floor(t_Ri/3600), 24);
+
+Ri_mean = zeros(24,1);
+
+for h = 0:23
+    Ri_mean(h+1) = mean(Ri(hour_of_day == h));
+end
+
+figure;
+plot(0:23, Ri_mean*1e9, '-o');
+xlabel('Hour of the day');
+ylabel('Mean Ri [µg/m³/s]');
+title(['Mean diurnal profile of Ri - ' period], 'Interpreter', 'none');
+xticks(0:23);
+xlim([0 23]);
+yline(0, '--k');
 grid on;
+
+% Analysis 4: Relationship between Ri and temperature
+
+% Align temperature with Ri
+T_Ri = T_celsius(1:end-1);
+
+% Pearson correlation coefficient
+R = corrcoef(T_Ri(:), Ri(:), 'Rows', 'complete');
+r = R(1,2);
+
+fprintf('Correlation between Ri and temperature: %.3f\n', r);
+
+%% 7. Analysis of H
+
+% Relationship between mixing layer height and temperature
+
+% Scatter plot
+figure;
+scatter(T_celsius, H, 15, 'filled');
+xlabel('Temperature [°C]');
+ylabel('Mixing layer height [m]');
+title(['H vs Temperature - ' period], 'Interpreter', 'none');
+grid on;
+
+% Pearson correlation coefficient
+R_HT = corrcoef(T_celsius(:), H(:), 'Rows', 'complete');
+r_HT = R_HT(1,2);
+
+fprintf('Correlation between H and temperature: %.3f\n', r_HT);
+
+%% 8. Analysis of PM2.5 concentrations
+
+% Relationship between PM2.5 concentration and temperature
+figure;
+scatter(T_celsius, C_i*1e9, 15, 'filled');
+xlabel('Temperature [°C]');
+ylabel('PM2.5 concentration [µg/m³]');
+title(['PM2.5 vs Temperature - ' period], 'Interpreter', 'none');
+grid on;
+
+% Pearson correlation coefficient
+R_CT = corrcoef(T_celsius(:), C_i(:), 'Rows', 'complete');
+r_CT = R_CT(1,2);
+
+fprintf('Correlation between PM2.5 and temperature: %.3f\n', r_CT);
