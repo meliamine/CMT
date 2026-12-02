@@ -1,0 +1,150 @@
+\documentclass{article}
+\usepackage{graphicx} % Required for inserting images
+\usepackage[backend=biber, style=numeric, sorting=none]{biblatex}
+\addbibresource{citations.bib}
+
+\title{CMT Project}
+\author{Lina Monticelli and Mélia Rochat}
+\date{December 2026}
+\usepackage[a4paper,
+    left=2cm,
+    right=2cm,
+    top=2.5cm,
+    bottom=2.5cm
+]{geometry}
+\begin{document}
+
+\maketitle
+
+\section{Deviations from project proposal}
+
+\section{Introduction to the problem}
+
+Air pollution is a major environmental and health issue in many cities. This is particularly true of Sofia (Bulgaria), which experiences severe episodes of pollution in the winter. Its geographical location, surrounded by mountains, contributes to the accumulation of pollutants such as PM2.5, to which prolonged exposure can cause respiratory problems. This context makes Sofia a particularly interesting case study for us as future environmental engineers.
+
+We will be focusing on the question: How do weather conditions (temperature, wind speed) influence PM2.5 concentrations in Sofia’s atmosphere? And to what extent could a reduction in PM2.5 emissions improve air quality over time?
+
+
+\section{Approach used}
+
+The objective of this project is to model the link between meteorological characteristics (air temperature, wind speed) and the concentrations of PM2.5. 
+This modeling will be used in a second time to make predictions in the future. 
+
+We modeled three different scenarios:  
+\vspace{6pt}
+
+•	One that shows the concentrations of PM2.5 in 5 years if the emission rate decreases to 30\% from the actual concentrations
+\vspace{6pt}
+
+•	One that shows the concentrations of PM2.5 in 5 years if the emission rate decreases to 50\% from the actual concentrations 
+\vspace{6pt}
+
+•	One that shows the concentrations of PM2.5 in 5 years if the emission rate decreases of 80\% of the actual concentrations. 
+\vspace{6pt}
+\vspace{6pt}
+
+We based our model on this Eulerian box model equations \cite{seinfeld_atmospheric_2016}:
+\vspace{6pt}
+
+\begin{equation}
+    \label{eq:placeholder_label}
+    \frac{dc_i}{dt}
+    =
+    \frac{q_i}{H(t)}
+    +
+    R_i
+    -
+    \frac{v_d,_i}{H(t)}\,c_i
+    +
+    \frac{c_i^{0}-c_i}{\tau_r}
+    \qquad
+    \text{for  }
+    \frac{dH}{dt}\le 0
+\end{equation}
+
+\begin{equation}
+    \label{eq:placeholder_label}
+    \frac{dc_i}{dt}
+    =
+    \frac{q_i}{H(t)}
+    +
+    R_i
+    -
+    \frac{v_d,_i}{H(t)}\,c_i
+    +
+    \frac{c_i^{0}-c_i}{\tau_r}
+    +
+    \frac{c_i^{a}-c_i}{H(t)}\,\frac{dH}{dt}
+    \qquad
+    \text{for}
+    \frac{dH}{dt}> 0
+\end{equation}
+\vspace{6pt}
+
+•	$c_i$: concentration of PM2.5 [$\mathrm{kg\,m^{-3}}$]
+\vspace{6pt}
+
+•	$v_d,_i$: dry deposition velocity, [$\mathrm{m\,s^{-1}}$]
+\vspace{6pt}
+
+•	u: wind speed, [$\mathrm{m\,s^{-1}}$]
+\vspace{6pt}
+
+•	x: box length (the width of Sofia), [m]
+\vspace{6pt}
+
+•	$c_i^0$: incoming background concentration, [$\mathrm{kg\,m^{-3}}$]
+\vspace{6pt}
+
+•	$q_i$: emission rate per unit area [$\mathrm{kg\,m^{-2}\,s^{-1}}$]
+\vspace{6pt}
+
+•	H: mixing layer height [m] and
+\vspace{6pt}
+
+•	$R_i$: reaction rate, secondary production of PM2.5 we want to estimate [$\mathrm{kg\,m^{-3}\,s^{-1}}$]
+\vspace{6pt}
+
+•	$c_i^a$: concentration of PM2.5 in the layer above H. Because these data aren’t available, we would have needed much more data on the different molecules that constitute the PM2.5 and we would also have needed to estimate an equation, which would add a lot of complexity for the frame of this project. That’s why we considered this term to be zero and the equation (2) looks as following:
+
+
+\begin{equation}
+    \label{eq:placeholder_label}
+    \frac{dc_i}{dt}
+    =
+    \frac{q_i}{H(t)}
+    +
+    R_i
+    -
+    \frac{v_d,_i}{H(t)}\,c_i
+    +
+    \frac{c_i^{0}-c_i}{\tau_r}
+    -
+    \frac{c_i}{H(t)}\,\frac{dH}{dt}
+    \qquad
+    \text{for  }
+    \frac{dH}{dt}> 0
+\end{equation}
+\vspace{6pt}
+The weather conditions (temperature, wind speed) are considered in the terms H \cite{porporato_atmospheric_2009} and Ri \cite{sheehan_estimated_2001}.
+\vspace{6pt}
+
+The required datasets are available to estimate all the terms of our box model that we will consider, except for the reaction rate term Ri, which remains our main unknown. Based on the available data and our model, we estimated Ri. We then verified if our estimated Ri are coherent by inserting them in our equation and comparing the results with other data that won’t have been used to “train” Ri. These estimates have then been used to forecast and assess future PM2.5 concentrations for our three scenarios, based on different emission reduction assumptions.
+\vspace{6pt}
+
+Regarding the dry deposition velocity, we initially assumed a constant value of $v_d,_i = 0,0018 [\mathrm{m\,s^{-1}}]$ based on a study conducted in North America \cite{zhang_database_2023}. Although environmental conditions may differ from those in Sofia, this value provides a reasonable starting estimate for our model.
+\vspace{6pt}
+
+We are aware that the dry deposition velocity for PM2.5 is not actually constant and that it can vary depending on environmental conditions. For example, the study titled “Spatiotemporal Characteristics of ParticulateMatter and Dry Deposition Flux in the CuihuWetland of Beijing” \cite{zhu_spatiotemporal_2016} highlights significant differences in the dry deposition rate of PM2.5 between dry and wet periods. However, establishing a quantitative relationship between $v_d,_i$ and weather conditions would require more complex modeling.
+
+
+\section{Results}
+
+\section{Conclusion and outlook}
+
+\section{Authorship statement and acknowledgements}
+
+
+\printbibliography
+
+\end{document}
