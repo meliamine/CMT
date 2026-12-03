@@ -1,13 +1,13 @@
 #include <stdlib.h>
 
-double simulation(double * R, double * q, double * H, double vd, double * c0, double * u, double deltaX, double * t, int lenfile) {
+double * simulation(double * R, double * q, double * H, double vd, double * c0, double * u, double deltaX, double * t, int lenfile) {
     // Resolution of the differential equation
     int h = 3600; // unit:s, time step we take first
     double * k1 = malloc(lenfile * sizeof(double));
     double * k2 = malloc(lenfile * sizeof(double));
     double * k3 = malloc(lenfile * sizeof(double));
     double * k4 = malloc(lenfile * sizeof(double));
-    double * c = malloc(lenfile * sizeof(double)); // il faut encore initialiser c sinon ça marche pas
+    double * c = malloc(lenfile * sizeof(double)); 
     double dH = 0;
     double dt = 0;
     double dc = 0;
@@ -15,6 +15,7 @@ double simulation(double * R, double * q, double * H, double vd, double * c0, do
         dH = H[i+1] - H[i];
         dt = t[i+1] - t[i];
         dc = c[i+1] - c[i];
+        // c[0] = ?
 
         if (dH/dt < 0 || dH/dt == 0) {
             k1[i] = q[i]/H[i] + R[i] - (vd*c[i])/H[i] + (c0[i]-c[i])*u[i]/deltaX;
@@ -32,5 +33,5 @@ double simulation(double * R, double * q, double * H, double vd, double * c0, do
         }
     }
     // il faudrait plot l'equa diff avec differents h pour pouvoir quel pas de temps est le plus adapté
-    // return c;
+    return c;
 }
