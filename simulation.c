@@ -15,7 +15,7 @@ double * simulation(double * R, double * q, double * H, double vd, double * c0, 
         dH = H[i+1] - H[i];
         dt = t[i+1] - t[i];
         dc = c[i+1] - c[i];
-        // c[0] = ?
+        // c[0], t[0] = ?
 
         if (dH/dt < 0 || dH/dt == 0) {
             k1 = q[i]/H[i] + R[i] - (vd*c[i])/H[i] + (c0[i]-c[i])*u[i]/deltaX;
