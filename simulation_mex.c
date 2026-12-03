@@ -57,7 +57,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
             }
         }
     }
-    
+
     // Values of variables are taken from MATLAB to be put in our function
     double * R = mxGetDoubles(prhs[0]);
     double * q = mxGetDoubles(prhs[1]);
@@ -87,7 +87,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
         c_matlab[i] = c[i];
     }
 
-    // Free the memory allocated for c and k1, k2, k3, k4
+    // Free the memory allocated for c 
     free(c);
 
 }
