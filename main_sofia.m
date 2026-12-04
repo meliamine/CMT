@@ -419,3 +419,11 @@ R_CT = corrcoef(T_celsius(:), C_i(:), 'Rows', 'complete');
 r_CT = R_CT(1,2);
 
 fprintf('Correlation between PM2.5 and temperature: %.3f\n', r_CT);
+
+%% 9. Simulation of PM2.5 concentrations
+
+% Initial conditions
+c_init = C_i(1);
+t_init = 0;
+
+C_simulated = simulation_mex(c_init, Ri, qi, H, vd, C_i0, wind_speed, delta_x, t);
