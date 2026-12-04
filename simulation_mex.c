@@ -13,7 +13,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
                          "9 entrees et 1 sortie requises.");
     }
     
-    int lenfile = (int)(mxGetNumberOfElements(prhs[0])-1);
+    int lenfile = (int)(mxGetNumberOfElements(prhs[8])-1);
 
     // Verify types and sizes of variables 
     for (int i = 0; i < nrhs; i++) {
@@ -28,7 +28,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
 
         mwSize n = mxGetNumberOfElements(prhs[i]);
 
-        if (i == 4 || i == 7) {
+        if (i == 0 || i == 4 || i == 7) {
 
             if (n != 1) {
                 mexErrMsgIdAndTxt("equadiff:scalar",
@@ -70,7 +70,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     double * t = mxGetDoubles(prhs[8]);
 
     // Outputs in MATLAB
-    plhs[0] = mxCreateDoubleMatrix(lenfile, 1, mxREAL);
+    plhs[0] = mxCreateDoubleMatrix(lenfile+1, 1, mxREAL);
 
     double *c_matlab = mxGetDoubles(plhs[0]);
 
@@ -84,7 +84,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     }
 
     // Copy of the results in MATLAB
-    for (int i = 0; i < lenfile; i++) {
+    for (int i = 0; i < lenfile+1; i++) {
         c_matlab[i] = c[i];
     }
 
