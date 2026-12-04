@@ -1,6 +1,6 @@
 #include <stdlib.h>
 
-double * simulation(double * R, double * q, double * H, double vd, double * c0, double * u, double deltaX, double * t, int lenfile) {
+double * simulation(double ci0, double * R, double * q, double * H, double vd, double * c0, double * u, double deltaX, double * t, int lenfile) {
     // Resolution of the differential equation
     int h = 3600; // unit:s, time step we take first
     double k1;
@@ -8,6 +8,7 @@ double * simulation(double * R, double * q, double * H, double vd, double * c0, 
     double k3;
     double k4;
     double * c = malloc(lenfile * sizeof(double)); 
+    c[0] = ci0;
     double dH = 0;
     double dt = 0;
     double dc = 0;
