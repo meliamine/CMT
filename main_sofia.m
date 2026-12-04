@@ -327,8 +327,8 @@ t = double(t(:));
 % Calculate Ri [kg/m3/s]
 Ri = equadiff_mex(C_i, qi, H, vd, C_i0, wind_speed, delta_x, t);
 
+% Unit conversion
 Ri_ug = Ri * 1e9;
-
 Ri_hour = Ri * 1e9 * 3600;
 
 
@@ -427,3 +427,29 @@ c_init = C_i(1);
 t_init = 0;
 
 C_simulated = simulation_mex(c_init, Ri, qi, H, vd, C_i0, wind_speed, delta_x, t);
+
+
+% Comparison between observed and simulated PM2.5 concentrations
+% Conversion from kg/m3 to µg/m3
+C_i_ug = C_i * 1e9;
+C_simulated_ug = C_simulated * 1e9;
+
+% Time vector for plotting
+time_hours = t / 3600;
+
+figure;
+plot(time_hours, C_i_ug, 'b-', 'LineWidth', 1.5);
+hold on;
+plot(time_hours, C_simulated_ug, 'r--', 'LineWidth', 1.5);
+grid on;
+
+xlabel('Time [hours]');
+title(['CAMS vs simulated PM_{2.5} concentrations - ' period], 'Interpreter', 'none');
+ylabel('PM_{2.5} concentration (\mug/m^3)');
+title('Observed vs simulated PM_{2.5} concentrations - January 2024');
+legend('Observed concentration (CAMS)', 'Simulated concentration', 'Location', 'best');
+
+% Pearson correlation coefficient
+R = corrcoef(C_i_ug, C_simulated_ug);
+r = R(1,2);
+fprintf('Correlation coefficient: %.3f\n', r);
