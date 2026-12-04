@@ -3,14 +3,14 @@
 
 #include <stdlib.h>
 
-double * simulation(double * R, double * q, double * H, double vd, double * c0, double * u, double deltaX, double * t, int lenfile);
+double * simulation(double ci0, double * R, double * q, double * H, double vd, double * c0, double * u, double deltaX, double * t, int lenfile);
 
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
 
     // Verify that we have the right sizes of inputs and outputs of the function simulation
-    if (nrhs != 8 || nlhs != 1) {
+    if (nrhs != 9 || nlhs != 1) {
         mexErrMsgIdAndTxt("equadiff:arguments",
-                         "8 entrees et 1 sortie requises.");
+                         "9 entrees et 1 sortie requises.");
     }
     
     int lenfile = (int)(mxGetNumberOfElements(prhs[0])-1);
@@ -28,7 +28,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
 
         mwSize n = mxGetNumberOfElements(prhs[i]);
 
-        if (i == 3 || i == 6) {
+        if (i == 4 || i == 7) {
 
             if (n != 1) {
                 mexErrMsgIdAndTxt("equadiff:scalar",
@@ -40,7 +40,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
 
             mwSize taille_min;
 
-            if (i == 2 || i == 7) {
+            if (i == 3 || i == 8) {
                 taille_min = lenfile + 1;
             }
             else {
@@ -59,14 +59,15 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     }
 
     // Values of variables are taken from MATLAB to be put in our function
-    double * R = mxGetDoubles(prhs[0]);
-    double * q = mxGetDoubles(prhs[1]);
-    double * H = mxGetDoubles(prhs[2]);
-    double vd = mxGetScalar(prhs[3]);
-    double * c0 = mxGetDoubles(prhs[4]);
-    double * u = mxGetDoubles(prhs[5]);
-    double deltaX = mxGetScalar(prhs[6]);
-    double * t = mxGetDoubles(prhs[7]);
+    double ci0 = mxGetScalar(prhs[0]);
+    double * R = mxGetDoubles(prhs[1]);
+    double * q = mxGetDoubles(prhs[2]);
+    double * H = mxGetDoubles(prhs[3]);
+    double vd = mxGetScalar(prhs[4]);
+    double * c0 = mxGetDoubles(prhs[5]);
+    double * u = mxGetDoubles(prhs[6]);
+    double deltaX = mxGetScalar(prhs[7]);
+    double * t = mxGetDoubles(prhs[8]);
 
     // Outputs in MATLAB
     plhs[0] = mxCreateDoubleMatrix(lenfile, 1, mxREAL);
@@ -74,7 +75,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     double *c_matlab = mxGetDoubles(plhs[0]);
 
     // Call of the function
-    double * c = simulation(R, q, H, vd, c0, u, deltaX, t, lenfile);
+    double * c = simulation(ci0, R, q, H, vd, c0, u, deltaX, t, lenfile);
 
     // Verify the output
     if (c == NULL) {
