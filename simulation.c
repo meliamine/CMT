@@ -30,6 +30,9 @@ double * simulation(double ci0, double * R, double * q, double * H, double vd, d
             k4 = q[i]/H[i] + R[i] - (vd*(c[i] + h*k3))/H[i] + (c0[i]-(c[i] + h*k3))*u[i]/deltaX - ((c[i] + h*k3)*dH)/(H[i]*dt);
             c[i+1] = c[i] + h/6*(k1+2*k2+2*k3+k4);
         }
+        if (c[i] < 0) {
+            c[i] = 0;
+        }
     }
     // il faudrait plot l'equa diff avec differents h pour pouvoir quel pas de temps est le plus adapté
     return c;
