@@ -412,6 +412,7 @@ title(['dH/dt vs Time - ' period], 'Interpreter', 'none');
 yline(0, '--k');
 grid on;
 
+% Plot: Relationship between mixing layer height H and time
 figure;
 plot(t/3600, H, '-', 'LineWidth', 1.5);
 xlabel('Time [h]');
