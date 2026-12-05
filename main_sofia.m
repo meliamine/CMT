@@ -403,11 +403,20 @@ dH_dt = diff(H(:)) ./ diff(t(:));
 % Time vector in hours
 time_hours = t(1:end-1) / 3600;
 
+
 figure;
 plot(time_hours, dH_dt, '-', 'LineWidth', 1.5);
 xlabel('Time [h]');
 ylabel('dH/dt [m/s]');
 title(['dH/dt vs Time - ' period], 'Interpreter', 'none');
+yline(0, '--k');
+grid on;
+
+figure;
+plot(t/3600, H, '-', 'LineWidth', 1.5);
+xlabel('Time [h]');
+ylabel('H [m]');
+title(['H vs Time - ' period], 'Interpreter', 'none');
 yline(0, '--k');
 grid on;
 
