@@ -18,20 +18,20 @@ double * simulation(double ci0, double * R, double * q, double * H, double vd, d
 
         if (dH/dt < 0 || dH/dt == 0) {
             k1 = q[i]/H[i] + R[i] - (vd*c[i])/H[i] + (c0[i]-c[i])*u[i]/deltaX;
-            k2 = q[i]/H[i] + R[i] - (vd*(c[i] + h*k1/2))/H[i] + (c0[i]-(c[i] + h*k1/2))*u[i]/deltaX;
-            k3 = q[i]/H[i] + R[i] - (vd*(c[i] + h*k2/2))/H[i] + (c0[i]-(c[i] + h*k2/2))*u[i]/deltaX;
-            k4 = q[i]/H[i] + R[i] - (vd*(c[i] + h*k3))/H[i] + (c0[i]-(c[i] + h*k3))*u[i]/deltaX;
-            c[i+1] = c[i] + h/6.0*(k1+2*k2+2*k3+k4);
+            k2 = q[i]/H[i] + R[i] - (vd*(c[i] + dt*k1/2))/H[i] + (c0[i]-(c[i] + dt*k1/2))*u[i]/deltaX;
+            k3 = q[i]/H[i] + R[i] - (vd*(c[i] + dt*k2/2))/H[i] + (c0[i]-(c[i] + dt*k2/2))*u[i]/deltaX;
+            k4 = q[i]/H[i] + R[i] - (vd*(c[i] + dt*k3))/H[i] + (c0[i]-(c[i] + dt*k3))*u[i]/deltaX;
+            c[i+1] = c[i] + dt/6.0*(k1+2*k2+2*k3+k4);
         }
         else if (dH/dt > 0) {
             k1 = q[i]/H[i] + R[i] - (vd*c[i])/H[i] + (c0[i]-c[i])*u[i]/deltaX - (c[i]*dH)/(H[i]*dt);
-            k2 = q[i]/H[i] + R[i] - (vd*(c[i] + h*k1/2))/H[i] + (c0[i]-(c[i] + h*k1/2))*u[i]/deltaX - ((c[i] + h*k1/2)*dH)/(H[i]*dt);
-            k3 = q[i]/H[i] + R[i] - (vd*(c[i] + h*k2/2))/H[i] + (c0[i]-(c[i] + h*k2/2))*u[i]/deltaX - ((c[i] + h*k2/2)*dH)/(H[i]*dt);
-            k4 = q[i]/H[i] + R[i] - (vd*(c[i] + h*k3))/H[i] + (c0[i]-(c[i] + h*k3))*u[i]/deltaX - ((c[i] + h*k3)*dH)/(H[i]*dt);
-            c[i+1] = c[i] + h/6*(k1+2*k2+2*k3+k4);
+            k2 = q[i]/H[i] + R[i] - (vd*(c[i] + dt*k1/2))/H[i] + (c0[i]-(c[i] + dt*k1/2))*u[i]/deltaX - ((c[i] + dt*k1/2)*dH)/(H[i]*dt);
+            k3 = q[i]/H[i] + R[i] - (vd*(c[i] + dt*k2/2))/H[i] + (c0[i]-(c[i] + dt*k2/2))*u[i]/deltaX - ((c[i] + dt*k2/2)*dH)/(H[i]*dt);
+            k4 = q[i]/H[i] + R[i] - (vd*(c[i] + dt*k3))/H[i] + (c0[i]-(c[i] + dt*k3))*u[i]/deltaX - ((c[i] + dt*k3)*dH)/(H[i]*dt);
+            c[i+1] = c[i] + dt/6*(k1+2*k2+2*k3+k4);
         }
-        if (c[i] < 0) {
-            c[i] = 0;
+        if (c[i+1] < 0) {
+            c[i+1] = 0;
         }
     }
     // il faudrait plot l'equa diff avec differents h pour pouvoir quel pas de temps est le plus adapté
