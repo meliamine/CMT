@@ -31,6 +31,10 @@ double * equadiff(double * c, double * q, double * H, double vd, double * c0, do
         else {
             R[i] = NAN;
         }
+
+        if (R < 0) {
+            R[i] = 0;
+        }
     }
     return R;
 
