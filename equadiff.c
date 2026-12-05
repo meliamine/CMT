@@ -32,7 +32,7 @@ double * equadiff(double * c, double * q, double * H, double vd, double * c0, do
             R[i] = NAN;
         }
 
-        if (R < 0) {
+        if (R[i] < 0) {
             R[i] = 0;
         }
     }
