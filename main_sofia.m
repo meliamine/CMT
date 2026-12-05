@@ -324,8 +324,11 @@ C_i0 = double(C_i0(:));
 wind_speed = double(wind_speed(:));
 t = double(t(:));
 
+c_smooth = smoothdata(C_i, 'sgolay', 11);
+H_smooth = smoothdata(H, 'sgolay', 5);
+
 % Calculate Ri [kg/m3/s]
-Ri = equadiff_mex(C_i, qi, H, vd, C_i0, wind_speed, delta_x, t);
+Ri = equadiff_mex(c_smooth, qi, H_smooth, vd, C_i0, wind_speed, delta_x, t);
 
 % Unit conversion
 Ri_ug = Ri * 1e9;
@@ -420,7 +423,6 @@ ylabel('H [m]');
 title(['H vs Time - ' period], 'Interpreter', 'none');
 yline(0, '--k');
 grid on;
-
 
 % Pearson correlation coefficient
 R_HT = corrcoef(T_celsius(:), H(:), 'Rows', 'complete');
