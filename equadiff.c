@@ -93,12 +93,37 @@ double * equadiff(double * c, double * q, double * H, double vd, double * c0, do
             // R[i] = dc/dt - q[i]/Hs[i] + (vd*c[i])/Hs[i] - (c0[i] - c[i])*u[i]/deltaX;
         }
         else if (dHdt[i] > 0) {
+            if (i == 245) {
+                mexPrintf("\n--- VERIFICATION INDICE 245 ---\n");
+                mexPrintf("c[i]   = %.12e\n", c[i]);
+                mexPrintf("c[i+1] = %.12e\n", c[i+1]);
+                mexPrintf("q[i]   = %.12e\n", q[i]);
+                mexPrintf("H[i]   = %.12e\n", H[i]);
+                mexPrintf("Hs[i]  = %.12e\n", Hs[i]);
+                mexPrintf("dHdt[i]= %.12e\n", dHdt[i]);
+                mexPrintf("c0[i]  = %.12e\n", c0[i]);
+                mexPrintf("u[i]   = %.12e\n", u[i]);
+                mexPrintf("dt     = %.12e\n", dt);
+                mexPrintf("vd     = %.12e\n", vd);
+                mexPrintf("deltaX = %.12e\n", deltaX);
+            }
+
             double T1 = dc/dt;
             double T2 = -q[i]/Hs[i];
             double T3 = -(c0[i]*u[i])/deltaX;
             double T4 = vd*c[i]/Hs[i];
             double T5 = u[i]*c[i]/deltaX;
             double T6 = c[i]*dHdt[i]/Hs[i];
+
+            if (i == 245) {
+                mexPrintf("T1 = %.12e\n", T1);
+                mexPrintf("T2 = %.12e\n", T2);
+                mexPrintf("T3 = %.12e\n", T3);
+                mexPrintf("T4 = %.12e\n", T4);
+                mexPrintf("T5 = %.12e\n", T5);
+                mexPrintf("T6 = %.12e\n", T6);
+                mexPrintf("R  = %.12e\n", R[i]);
+            }
 
             R[i] = T1 + T2 + T3 + T4 + T5 + T6;
 
