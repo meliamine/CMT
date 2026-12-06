@@ -108,6 +108,26 @@ double * equadiff(double * c, double * q, double * H, double vd, double * c0, do
                 mexPrintf("T4=%e, T5=%e, T6=%e\n", T4, T5, T6);
                 mexPrintf("H=%e, Hs=%e, dHdt=%e\n",
                         H[i], Hs[i], dHdt[i]);
+                mexPrintf("\n--- PIC DE R ---\n");
+                mexPrintf("i = %d, t = %.6f jours\n", i, t[i]/86400.0);
+                mexPrintf("R = %.12e\n", R[i]);
+
+                mexPrintf("c[i]   = %.12e\n", c[i]);
+                mexPrintf("c[i+1] = %.12e\n", c[i+1]);
+                mexPrintf("dc/dt  = %.12e\n", dc/dt);
+
+                mexPrintf("q      = %.12e\n", q[i]);
+                mexPrintf("H      = %.12e\n", H[i]);
+                mexPrintf("Hs     = %.12e\n", Hs[i]);
+                mexPrintf("dHdt   = %.12e\n", dHdt[i]);
+
+                mexPrintf("c0     = %.12e\n", c0[i]);
+                mexPrintf("u      = %.12e\n", u[i]);
+                mexPrintf("vd     = %.12e\n", vd);
+                mexPrintf("deltaX = %.12e\n", deltaX);
+                mexPrintf("dt     = %.12e\n", dt);
+
+                mexPrintf("----------------\n");
             }
 
             // R[i] = dc/dt - q[i]/Hs[i] - (c0[i]*u[i])/deltaX + (vd/Hs[i] + u[i]/deltaX + dHdt[i]/Hs[i])*c[i];
