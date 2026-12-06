@@ -329,6 +329,24 @@ c_smooth = smoothdata(C_i, 'sgolay', 11);
 % lissage de H
 % H_smooth = smoothdata(H, 'sgolay', 11);
 % dHdt_smooth = fnval(fnder(sp, 1), time_s);
+for j = 244:248
+    fprintf('j=%d | c=%e | c_next=%e\n', ...
+        j, C_i(j), C_i(j+1));
+end
+
+id = 246;
+
+fprintf('c      = %.12e\n', C_i(id));
+fprintf('c_next = %.12e\n', C_i(id+1));
+fprintf('q      = %.12e\n', qi(id));
+fprintf('H      = %.12e\n', H(id));
+fprintf('c0     = %.12e\n', C_i0(id));
+fprintf('u      = %.12e\n', wind_speed(id));
+
+Hs = smoothdata(H, 'sgolay', 11);
+
+fprintf('Hs MATLAB = %.12e\n', Hs(246));
+fprintf('Hs MATLAB précédent = %.12e\n', Hs(245));
 
 % Calculate Ri [kg/m3/s]
 Ri = equadiff_mex(c_smooth, qi, H, vd, C_i0, wind_speed, delta_x, t);
@@ -426,6 +444,124 @@ ylabel('H [m]');
 title(['H vs Time - ' period], 'Interpreter', 'none');
 yline(0, '--k');
 grid on;
+
+%% Calcul des différentes contributions de Ri
+
+% Nombre d'intervalles
+n = length(t) - 1;
+
+% Contribution de la variation de concentration
+T1 = diff(c_smooth) ./ diff(t);
+
+% Autres contributions
+T2 = -qi(1:n) ./ H(1:n);
+
+T3 = -C_i0(1:n) .* wind_speed(1:n) ./ delta_x;
+
+T4 = vd .* c_smooth(1:n) ./ H(1:n);
+
+T5 = wind_speed(1:n) .* c_smooth(1:n) ./ delta_x;
+
+T6 = c_smooth(1:n) .* dH_dt(1:n) ./ H(1:n);
+
+%% Temps associé à chaque intervalle (en jours)
+time_days = t(1:n) ./ 86400;
+
+%% Sélection de la période entre les jours 9 et 11
+idx = (time_days >= 9) & (time_days <= 11);
+
+%% Tracé des contributions
+figure;
+
+plot(time_days(idx), T1(idx), 'LineWidth', 1.2);
+hold on;
+plot(time_days(idx), T2(idx), 'LineWidth', 1.2);
+plot(time_days(idx), T3(idx), 'LineWidth', 1.2);
+plot(time_days(idx), T4(idx), 'LineWidth', 1.2);
+plot(time_days(idx), T5(idx), 'LineWidth', 1.2);
+plot(time_days(idx), T6(idx), 'LineWidth', 1.2);
+
+yline(0, '--k');
+
+legend('dc/dt', '-q/H', '-c0*u/deltaX', ...
+       'vd*c/H', 'u*c/deltaX', 'c*dHdt/H', ...
+       'Location', 'best');
+
+xlabel('Time [days]');
+ylabel('Contribution [\mug/m^3/s]');
+title('Individual contributions to R_i (days 9-11)');
+
+grid on;
+hold off;
+
+%% Valeurs maximales des contributions entre les jours 9 et 11
+
+fprintf('Maximum absolu de T1 : %.6e\n', max(abs(T1(idx))));
+fprintf('Maximum absolu de T2 : %.6e\n', max(abs(T2(idx))));
+fprintf('Maximum absolu de T3 : %.6e\n', max(abs(T3(idx))));
+fprintf('Maximum absolu de T4 : %.6e\n', max(abs(T4(idx))));
+fprintf('Maximum absolu de T5 : %.6e\n', max(abs(T5(idx))));
+fprintf('Maximum absolu de T6 : %.6e\n', max(abs(T6(idx))));
+
+R_matlab = zeros(size(T1));
+
+idx_pos = dH_dt(1:n) > 0;
+idx_neg = ~idx_pos;
+
+% Branche dH/dt > 0
+R_matlab(idx_pos) = T1(idx_pos) + T2(idx_pos) + ...
+                    T3(idx_pos) + T4(idx_pos) + ...
+                    T5(idx_pos) + T6(idx_pos);
+
+R_matlab(idx_neg) = T1(idx_neg) + T2(idx_neg) + ...
+                    T4(idx_neg) - ...
+                    (C_i0(idx_neg)-C_i(idx_neg)).*wind_speed(idx_neg)./delta_x;
+figure;
+plot(time_days, Ri_ug, 'b');
+hold on;
+plot(time_days, R_matlab, '--r');
+
+legend('R calculé en C', 'R reconstruit en MATLAB');
+grid on;
+
+[~, idx] = max(abs(Ri_ug));
+fprintf('Pic de R : indice = %d, temps = %.6f jours, R = %e\n', ...
+        idx, t(idx)/86400, Ri_ug(idx));
+
+idx = 247; % à remplacer par l'indice C + 1
+
+fprintf('c      = %.12e\n', C_i(idx));
+fprintf('c_next = %.12e\n', C_i(idx+1));
+fprintf('q      = %.12e\n', qi(idx));
+fprintf('H      = %.12e\n', H(idx));
+fprintf('dHdt   = %.12e\n', dH_dt(idx));
+fprintf('c0     = %.12e\n', C_i0(idx));
+fprintf('u      = %.12e\n', wind_speed(idx));
+fprintf('dt     = %.12e\n', t(idx+1)-t(idx));
+
+idx_nv = 246;
+
+T1 = (C_i(idx_nv+1)-C_i(idx_nv))/(t(idx_nv+1)-t(idx_nv));
+T2 = -qi(idx_nv)/H(idx_nv);
+T3 = -C_i0(idx_nv)*wind_speed(idx_nv)/delta_x;
+T4 = vd*C_i(idx_nv)/H(idx_nv);
+T5 = wind_speed(idx_nv)*C_i(idx_nv)/delta_x;
+T6 = C_i(idx_nv)*dH_dt(idx_nv)/H(idx_nv);
+
+if dH_dt(idx_nv) <= 0
+    R_calc = T1 + T2 + T3 + T4 + T5;
+else
+    R_calc = T1 + T2 + T3 + T4 + T5 + T6;
+end
+
+fprintf('T1 = %.12e\n', T1);
+fprintf('T2 = %.12e\n', T2);
+fprintf('T3 = %.12e\n', T3);
+fprintf('T4 = %.12e\n', T4);
+fprintf('T5 = %.12e\n', T5);
+fprintf('T6 = %.12e\n', T6);
+fprintf('R calculé = %.12e\n', R_calc);
+fprintf('R du MEX  = %.12e\n', Ri_ug(idx_nv));
 
 % Pearson correlation coefficient
 R_HT = corrcoef(T_celsius(:), H(:), 'Rows', 'complete');
