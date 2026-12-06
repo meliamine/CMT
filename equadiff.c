@@ -67,16 +67,18 @@ double * equadiff(double * c, double * q, double * H, double vd, double * c0, do
         }
 
         if (dHdt[i] < 0 || dHdt[i] == 0) {
-            R[i] = dc/dt - q[i]/H[i] + (vd*c[i])/H[i] - (c0[i] - c[i])*u[i]/deltaX;
+            R[i] = dc/dt - q[i]/Hs[i] + (vd*c[i])/Hs[i] - (c0[i] - c[i])*u[i]/deltaX;
         }
         else if (dHdt[i] > 0) {
-            R[i] = dc/dt - q[i]/H[i] - (c0[i]*u[i])/deltaX + (vd/H[i] + u[i]/deltaX + dHdt[i]/H[i])*c[i];
+            R[i] = dc/dt - q[i]/Hs[i] - (c0[i]*u[i])/deltaX + (vd/Hs[i] + u[i]/deltaX + dHdt[i]/Hs[i])*c[i];
         }
         else {
             R[i] = NAN;
         }
 
     }
+    free(Hs);
+    free(dHdt);
     return R;
 
 }
