@@ -73,10 +73,44 @@ double * equadiff(double * c, double * q, double * H, double vd, double * c0, do
         }
 
         if (dHdt[i] < 0 || dHdt[i] == 0) {
-            R[i] = dc/dt - q[i]/Hs[i] + (vd*c[i])/Hs[i] - (c0[i] - c[i])*u[i]/deltaX;
+            
+            double T1 = dc/dt;
+            double T2 = -q[i]/Hs[i];
+            double T3 = -(c0[i]*u[i])/deltaX;
+            double T4 = vd*c[i]/Hs[i];
+            double T5 = u[i]*c[i]/deltaX;
+
+            R[i] = T1 + T2 + T3 + T4 + T5;
+
+            if (R[i] > 0.01 || R[i] < -0.01) {
+                mexPrintf("i=%d, R=%e\n", i, R[i]);
+                mexPrintf("T1=%e, T2=%e, T3=%e\n", T1, T2, T3);
+                mexPrintf("T4=%e, T5=%e\n", T4, T5);
+                mexPrintf("H=%e, Hs=%e, dHdt=%e\n",
+                        H[i], Hs[i], dHdt[i]);
+            }
+
+            // R[i] = dc/dt - q[i]/Hs[i] + (vd*c[i])/Hs[i] - (c0[i] - c[i])*u[i]/deltaX;
         }
         else if (dHdt[i] > 0) {
-            R[i] = dc/dt - q[i]/Hs[i] - (c0[i]*u[i])/deltaX + (vd/Hs[i] + u[i]/deltaX + dHdt[i]/Hs[i])*c[i];
+            double T1 = dc/dt;
+            double T2 = -q[i]/Hs[i];
+            double T3 = -(c0[i]*u[i])/deltaX;
+            double T4 = vd*c[i]/Hs[i];
+            double T5 = u[i]*c[i]/deltaX;
+            double T6 = c[i]*dHdt[i]/Hs[i];
+
+            R[i] = T1 + T2 + T3 + T4 + T5 + T6;
+
+            if (R[i] > 0.01 || R[i] < -0.01) {
+                mexPrintf("i=%d, R=%e\n", i, R[i]);
+                mexPrintf("T1=%e, T2=%e, T3=%e\n", T1, T2, T3);
+                mexPrintf("T4=%e, T5=%e, T6=%e\n", T4, T5, T6);
+                mexPrintf("H=%e, Hs=%e, dHdt=%e\n",
+                        H[i], Hs[i], dHdt[i]);
+            }
+
+            // R[i] = dc/dt - q[i]/Hs[i] - (c0[i]*u[i])/deltaX + (vd/Hs[i] + u[i]/deltaX + dHdt[i]/Hs[i])*c[i];
         }
         else {
             R[i] = NAN;
