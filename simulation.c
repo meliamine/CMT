@@ -1,4 +1,5 @@
 #include <stdlib.h>
+#include "mex.h"
 
 // smoothing of H with the Savitzky-Golay method of order 2 with 11 points
 void smooth_H(double * H, double * Hs, int n) {
@@ -46,17 +47,31 @@ double * simulation(double ci0, double * R, double * q, double * H, double vd, d
     double k3;
     double k4;
     double * c = malloc((lenfile+1) * sizeof(double)); 
-    double * Hs = malloc(lenfile * sizeof(double));
-    double * dHdt = malloc(lenfile * sizeof(double));
+    double * Hs = malloc((lenfile+1) * sizeof(double));
+    double * dHdt = malloc((lenfile+1) * sizeof(double));
+
+    // Verification that the memory is allocated
+    if (c == NULL|| Hs == NULL || dHdt == NULL) {
+    free(Hs);
+    free(dHdt);
+    free(c);
+    return NULL;
+    }
 
     smooth_H(H, Hs, lenfile);
-    derivative_H(H, dHdt, lenfile, 3600.0);
+    derivative_H(Hs, dHdt, lenfile, 3600.0);
 
     c[0] = ci0;
     
     double dt = 0;
     for (int i=0; i<lenfile; i++) {
         dt = t[i+1] - t[i]; // time step we take (3600 s)
+
+        // avoid division per zero
+        if (Hs[i] == 0 || deltaX == 0) {
+            c[i] = NAN;
+            continue;
+        }
         
 
         if (dHdt[i] < 0 || dHdt[i] == 0) {
