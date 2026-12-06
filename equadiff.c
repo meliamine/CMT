@@ -44,15 +44,21 @@ void derivative_H(double * H, double * dHdt, int n, double dt) {
 double * equadiff(double * c, double * q, double * H, double vd, double * c0, double * u, double deltaX, double * t, int lenfile) {   
 
     double * R = malloc(lenfile * sizeof(double));
-    double * Hs = malloc(lenfile * sizeof(double));
-    double * dHdt = malloc(lenfile * sizeof(double));
+    double * Hs = malloc((lenfile+1) * sizeof(double));
+    double * dHdt = malloc((lenfile+1) * sizeof(double));
+
+    // Verification that the memory is allocated
+    if (R == NULL|| Hs == NULL || dHdt == NULL) {
+    free(Hs);
+    free(dHdt);
+    free(R);
+    return NULL;
+    }
 
     smooth_H(H, Hs, lenfile);
-    derivative_H(H, dHdt, lenfile, 3600.0);
+    derivative_H(Hs, dHdt, lenfile, 3600.0);
     
-    if (R == NULL) {
-        return NULL;
-    }
+    
     
     double dt = 0;
     double dc = 0;
@@ -61,7 +67,7 @@ double * equadiff(double * c, double * q, double * H, double vd, double * c0, do
         dc = c[i+1] - c[i];
 
         // avoid division per zero
-        if (dt == 0 || H[i] == 0 || deltaX == 0) {
+        if (dt == 0 || Hs[i] == 0 || deltaX == 0) {
             R[i] = NAN;
             continue;
         }
