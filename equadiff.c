@@ -55,8 +55,8 @@ double * equadiff(double * c, double * q, double * H, double vd, double * c0, do
     return NULL;
     }
 
-    smooth_H(H, Hs, lenfile);
-    derivative_H(Hs, dHdt, lenfile, 3600.0);
+    smooth_H(H, Hs, lenfile+1);
+    derivative_H(Hs, dHdt, lenfile+1, 3600.0);
     
     
     
