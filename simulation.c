@@ -69,7 +69,7 @@ double * simulation(double ci0, double * R, double * q, double * H, double vd, d
 
         // avoid division per zero
         if (Hs[i] == 0 || deltaX == 0) {
-            c[i] = NAN;
+            c[i+1] = NAN;
             continue;
         }
         
@@ -92,7 +92,7 @@ double * simulation(double ci0, double * R, double * q, double * H, double vd, d
             c[i+1] = 0;
         }
     }
-    free(c);
+    
     free(Hs);
     free(dHdt);
     return c;
