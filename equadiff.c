@@ -2,31 +2,75 @@
 #include <math.h>
 #include "mex.h"
 
+// smoothing of H with the Savitzky-Golay method of order 2 with 11 points
+void smooth_H(double * H, double * Hs, int n) {
+
+    double coeff[11] = {
+        -36.0/429.0, 9.0/429.0, 44.0/429.0,
+        69.0/429.0, 84.0/429.0, 89.0/429.0,
+        84.0/429.0, 69.0/429.0, 44.0/429.0,
+        9.0/429.0, -36.0/429.0};
+
+    for (int i=0; i<n; i++) {
+        Hs[i] = 0.0;
+
+        for (int j= -5; j<=5; j++) {
+            int k = i + j;
+
+            // avoid edge problems
+            if (k < 0) k = 0;
+            if (k >= n) k = n - 1;
+
+            Hs[i] += coeff[j + 5] * H[k];
+        }
+    }
+}
+
+// smoothed, centred derivative 
+void derivative_H(double * H, double * dHdt, int n, double dt) {
+
+    // edge at the beginning
+    dHdt[0] = (H[1] - H[0]) / dt;
+
+    for (int i = 1; i < n - 1; i++) {
+        dHdt[i] = (H[i+1] - H[i-1]) / (2.0 * dt);
+    }
+
+    // edge at the end
+    dHdt[n-1] = (H[n-1] - H[n-2]) / dt;
+}
+
+
 double * equadiff(double * c, double * q, double * H, double vd, double * c0, double * u, double deltaX, double * t, int lenfile) {   
 
     double * R = malloc(lenfile * sizeof(double));
+    double * Hs = malloc(lenfile * sizeof(double));
+    double * dHdt = malloc(lenfile * sizeof(double));
+
+    smooth_H(H, Hs, lenfile);
+    derivative_H(H, dHdt, lenfile, 3600.0);
     
     if (R == NULL) {
         return NULL;
     }
-    double dH = 0;
+    
     double dt = 0;
     double dc = 0;
     for (int i=0; i<lenfile; i++) {
-        dH = H[i+1] - H[i];
         dt = t[i+1] - t[i];
         dc = c[i+1] - c[i];
 
+        // avoid division per zero
         if (dt == 0 || H[i] == 0 || deltaX == 0) {
             R[i] = NAN;
             continue;
         }
 
-        if (dH/dt < 0 || dH/dt == 0) {
+        if (dHdt[i] < 0 || dHdt[i] == 0) {
             R[i] = dc/dt - q[i]/H[i] + (vd*c[i])/H[i] - (c0[i] - c[i])*u[i]/deltaX;
         }
-        else if (dH/dt > 0) {
-            R[i] = dc/dt - q[i]/H[i] - (c0[i]*u[i])/deltaX + (vd/H[i] + u[i]/deltaX + dH/(H[i]*dt))*c[i];
+        else if (dHdt[i] > 0) {
+            R[i] = dc/dt - q[i]/H[i] - (c0[i]*u[i])/deltaX + (vd/H[i] + u[i]/deltaX + dHdt[i]/H[i])*c[i];
         }
         else {
             R[i] = NAN;
