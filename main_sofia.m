@@ -327,11 +327,11 @@ t = double(t(:));
 c_smooth = smoothdata(C_i, 'sgolay', 11);
 
 % lissage de H
-H_smooth = smoothdata(H, 'sgolay', 11);
-dHdt_smooth = fnval(fnder(sp, 1), time_s);
+% H_smooth = smoothdata(H, 'sgolay', 11);
+% dHdt_smooth = fnval(fnder(sp, 1), time_s);
 
 % Calculate Ri [kg/m3/s]
-Ri = equadiff_mex(c_smooth, qi, H_smooth, vd, C_i0, wind_speed, delta_x, t);
+Ri = equadiff_mex(c_smooth, qi, H, vd, C_i0, wind_speed, delta_x, t);
 
 % Unit conversion
 Ri_ug = Ri * 1e9;
