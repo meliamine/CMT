@@ -58,8 +58,8 @@ double * simulation(double ci0, double * R, double * q, double * H, double vd, d
     return NULL;
     }
 
-    smooth_H(H, Hs, lenfile);
-    derivative_H(Hs, dHdt, lenfile, 3600.0);
+    smooth_H(H, Hs, lenfile+1);
+    derivative_H(Hs, dHdt, lenfile+1, 3600.0);
 
     c[0] = ci0;
     
