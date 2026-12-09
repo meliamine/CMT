@@ -21,8 +21,8 @@ if isempty(files)
     error('No emission files found for the selected year.');
 end
 
-% Display the selected files
-disp({files.name}');
+% Display the selected files (optional)
+% disp({files.name}');
 
 %% 2. Calculate annual emissions for each sector
 
@@ -60,15 +60,22 @@ for i = 1:length(files)
 
 end
 
-%% 3. Display results
-
-results = table(sectors, n_cells, E_annual);
-disp(results);
+%% 3. Display sector contributions
 
 % Total annual emissions [Mg/year]
 E_total = sum(E_annual);
 
-fprintf('Total annual emissions for %d: %.3f Mg/year\n', year, E_total);
+% Percentage contribution of each sector [%]
+contribution = 100 * E_annual / E_total;
+
+% Create the results table
+results = table(sectors, contribution);
+
+% Sort sectors by decreasing contribution
+results = sortrows(results, 'contribution', 'descend');
+
+% Display the five largest emitting sectors
+% disp(results(1:5, :));
 
 %% 4. Apply EDGAR monthly temporal profiles
 
@@ -147,10 +154,27 @@ E_monthly = E_annual .* f;
 % Total monthly emissions [Mg/month]
 E_monthly_total = sum(E_monthly);
 
-% Display results
-results = table(sectors, E_annual, f, E_monthly);
-disp(results);
+% Calculate monthly contribution of each sector [%]
+contribution_monthly = 100 * E_monthly / E_monthly_total;
 
+% Create the monthly results table
+results_monthly = table(sectors, E_monthly, contribution_monthly, ...
+    'VariableNames', {'Sector', 'Emissions_Mg', 'Contribution_percent'});
+
+% Sort sectors by decreasing monthly contribution
+results_monthly = sortrows(results_monthly, ...
+                           'Contribution_percent', 'descend');
+
+% Display the five largest emitting sectors
+fprintf('\nMain emitting sectors for %02d/%04d:\n', month, year);
+disp(results_monthly(1:5, :));
+
+% Display the main contributing sector
+fprintf('Main contributor: %s (%.2f %%)\n', ...
+    results_monthly.Sector(1), ...
+    results_monthly.Contribution_percent(1));
+
+% Display total monthly emissions
 fprintf('Total emissions for %02d/%04d: %.3f Mg\n', ...
     month, year, E_monthly_total);
 %% 5. Calculate the mean monthly emission flux
