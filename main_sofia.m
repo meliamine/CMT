@@ -264,6 +264,9 @@ T_celsius = T - 273.15;
 C_i = squeeze(mean(pm2p5_box, [1 2]));
 C_i = C_i * 1e-9; % Conversion from µg/m³ to kg/m³
 
+% Conversion from kg/m3 to µg/m3
+C_i_ug = C_i * 1e9;
+
 % Background concentration C_i0
 % Explication: Nous avons déjà sélectionné les points extérieurs à notre boîte. 
 % Il faut maintenant calculer leur moyenne spatiale pour chaque heure.
@@ -373,10 +376,12 @@ fprintf('Ri : %.3e\n', mean(abs(Ri)));
 t_Ri = t(1:end-1);
 
 figure;
-plot(t_Ri/86400, Ri*1e9);
+
+subplot(2,1,1);
+plot(t_Ri/86400, Ri*1e9, 'LineWidth', 1.5);
 xlabel('Time [days]');
 ylabel('Ri [µg/m³/s]');
-title(['Temporal evolution of Ri - ' period], 'Interpreter', 'none');
+title('Temporal evolution of Ri');
 yline(0, '--k');
 grid on;
 
@@ -389,15 +394,19 @@ for h = 0:23
     Ri_mean(h+1) = mean(Ri(hour_of_day == h));
 end
 
-figure;
-plot(0:23, Ri_mean*1e9, '-o');
-xlabel('Hour of the day');
+subplot(2,1,2);
+plot(0:23, Ri_mean*1e9, '-o', 'LineWidth', 1.5);
+xlabel('Hour of the day [h]');
 ylabel('Mean Ri [µg/m³/s]');
-title(['Mean diurnal profile of Ri - ' period], 'Interpreter', 'none');
+title('Mean diurnal profile of Ri');
 xticks(0:23);
 xlim([0 23]);
 yline(0, '--k');
 grid on;
+
+% Common title
+sgtitle(['Temporal analysis of Ri - ' period], ...
+        'Interpreter', 'none');
 
 % Analysis 4: Relationship between Ri and temperature
 
@@ -410,42 +419,120 @@ r = R(1,2);
 
 fprintf('Correlation between Ri and temperature: %.3f\n', r);
 
-%% 7. Analysis of H
+%% 7. Analysis of our parameters vs time
 
-% Plot: Relationship between mixing layer height and temperature
-figure;
-scatter(T_celsius, H, 15, 'filled');
-xlabel('Temperature [°C]');
-ylabel('Mixing layer height [m]');
-title(['H vs Temperature - ' period], 'Interpreter', 'none');
-grid on;
+% Calculation of mean diurnal profiles
+H_diurnal = mean(reshape(H, 24, []), 2);
+C_i_diurnal = mean(reshape(C_i_ug, 24, []), 2);
 
-% Plot: Relationship between mixing layer height variation and time
-% Numerical derivation of H
-dH_dt = diff(H(:)) ./ diff(t(:));
-
-% Time vector in hours
-time_hours = t(1:end-1) / 3600;
-
+hours = 0:23;
 
 figure;
-plot(time_hours, dH_dt, '-', 'LineWidth', 1.5);
-xlabel('Time [h]');
-ylabel('dH/dt [m/s]');
-title(['dH/dt vs Time - ' period], 'Interpreter', 'none');
-yline(0, '--k');
-grid on;
 
-% Plot: Relationship between mixing layer height H and time
-figure;
-plot(t/3600, H, '-', 'LineWidth', 1.5);
-xlabel('Time [h]');
+% 1. Mixing layer height vs time
+subplot(2,2,1);
+plot(t/86400, H, '-', 'LineWidth', 1.5);
 ylabel('H [m]');
-title(['H vs Time - ' period], 'Interpreter', 'none');
+title('H vs Time');
 yline(0, '--k');
 grid on;
+
+% 2. Mean diurnal profile of H
+subplot(2,2,2);
+plot(hours, H_diurnal, '-o', 'LineWidth', 1.5);
+ylabel('Mean H [m]');
+title('Mean diurnal profile of H');
+xticks(0:2:23);
+xlim([0 23]);
+grid on;
+
+% 3. PM2.5 concentration vs time
+subplot(2,2,3);
+plot(t/86400, C_i_ug, '-', 'LineWidth', 1.5);
+xlabel('Time [days]');
+ylabel('PM_{2.5} [\mug/m^3]');
+title('PM2.5 concentration vs Time');
+yline(0, '--k');
+grid on;
+
+% 4. Mean diurnal profile of PM2.5 concentration
+subplot(2,2,4);
+plot(hours, C_i_diurnal, '-o', 'LineWidth', 1.5);
+xlabel('Hour of the day [h]');
+ylabel('Mean PM_{2.5} [\mug/m^3]');
+title('Mean diurnal profile of PM2.5');
+xticks(0:2:23);
+xlim([0 23]);
+grid on;
+
+% Common title
+sgtitle(['Temporal analysis of H and PM2.5 - ' period], ...
+        'Interpreter', 'none');
+
+%% 8. Analysis of our parameters vs temperature
+% Analysis of H and PM2.5 concentrations vs temperature
+
+figure;
+
+% 1. Relationship between mixing layer height and temperature
+subplot(2,1,1);
+scatter(T_celsius, H, 15, 'filled');
+hold on;
+
+% Linear regression
+p_HT = polyfit(T_celsius(:), H(:), 1);
+T_fit = linspace(min(T_celsius), max(T_celsius), 100);
+H_fit = polyval(p_HT, T_fit);
+
+plot(T_fit, H_fit, 'r-', 'LineWidth', 2);
+
+% Correlation coefficient
+R_HT = corrcoef(T_celsius(:), H(:), 'Rows', 'complete');
+r_HT = R_HT(1,2);
+
+ylabel('Mixing layer height [m]');
+title('H vs Temperature');
+legend('ERA5 data', sprintf('Linear fit (r = %.3f)', r_HT), ...
+       'Location', 'best');
+ylim([0 inf]);
+grid on;
+
+fprintf('Correlation between H and temperature: %.3f\n', r_HT);
+
+% 2. Relationship between PM2.5 concentration and temperature
+subplot(2,1,2);
+scatter(T_celsius, C_i*1e9, 15, 'filled');
+hold on;
+
+% Linear regression
+p_CT = polyfit(T_celsius(:), C_i(:)*1e9, 1);
+C_fit = polyval(p_CT, T_fit);
+
+plot(T_fit, C_fit, 'r-', 'LineWidth', 2);
+
+% Correlation coefficient
+R_CT = corrcoef(T_celsius(:), C_i(:), 'Rows', 'complete');
+r_CT = R_CT(1,2);
+
+xlabel('Temperature [°C]');
+ylabel('PM2.5 concentration [µg/m³]');
+title('PM2.5 vs Temperature');
+legend('CAMS data', sprintf('Linear fit (r = %.3f)', r_CT), ...
+       'Location', 'best');
+ylim([0 inf]);
+grid on;
+
+fprintf('Correlation between PM2.5 and temperature: %.3f\n', r_CT);
+
+% Common title
+sgtitle(['Influence of temperature on H and PM2.5 - ' period], ...
+        'Interpreter', 'none');
+
 
 %% Calcul des différentes contributions de Ri
+
+% Numerical derivation of H
+dH_dt = diff(H(:)) ./ diff(t(:));
 
 % Nombre d'intervalles
 n = length(t) - 1;
@@ -468,7 +555,7 @@ T6 = c_smooth(1:n) .* dH_dt(1:n) ./ H(1:n);
 time_days = t(1:n) ./ 86400;
 
 %% Sélection de la période entre les jours 9 et 11
-idx = (time_days >= 9) & (time_days <= 11);
+idx = (time_days >= 3) & (time_days <= 8);
 
 %% Tracé des contributions
 figure;
@@ -500,51 +587,33 @@ r_HT = R_HT(1,2);
 
 fprintf('Correlation between H and temperature: %.3f\n', r_HT);
 
-%% 8. Analysis of PM2.5 concentrations
-
-% Relationship between PM2.5 concentration and temperature
-figure;
-scatter(T_celsius, C_i*1e9, 15, 'filled');
-xlabel('Temperature [°C]');
-ylabel('PM2.5 concentration [µg/m³]');
-title(['PM2.5 vs Temperature - ' period], 'Interpreter', 'none');
-grid on;
-
-% Pearson correlation coefficient
-R_CT = corrcoef(T_celsius(:), C_i(:), 'Rows', 'complete');
-r_CT = R_CT(1,2);
-
-fprintf('Correlation between PM2.5 and temperature: %.3f\n', r_CT);
 
 %% 9. Simulation of PM2.5 concentrations
 
 % Initial conditions
+C_i_max = max(C_i); 
+C_i_min = min(C_i);
 c_init = C_i(1);
 t_init = 0;
 
 C_simulated = simulation_mex(c_init, Ri, qi, H, vd, C_i0, wind_speed, delta_x, t);
 
+% Limit simulated concentrations to the monthly maximum 
+% to avoid abnormal values caused by our model.
+for i = 1:length(C_simulated)
+    if C_simulated(i) > C_i_max
+        C_simulated(i) = C_i_max;
+    end
+    if C_simulated(i) < C_i_min
+        C_simulated(i) = C_i_min;
+    end
+end
+
 % Comparison between observed and simulated PM2.5 concentrations
 % Conversion from kg/m3 to µg/m3
-C_i_ug = C_i * 1e9;
 C_simulated_ug = C_simulated * 1e9;
 
-% Plot: Observed vs simulated concentrations in time [days]
-time_hours = t / 3600;
-
-figure;
-plot(time_hours, C_i_ug, 'b-', 'LineWidth', 1.5);
-hold on;
-plot(time_hours, C_simulated_ug, 'r--', 'LineWidth', 1.5);
-grid on;
-
-xlabel('Time [hours]');
-title(['CAMS vs simulated PM_{2.5} concentrations - ' period], 'Interpreter', 'none');
-ylabel('PM_{2.5} concentration (\mug/m^3)');
-title('Observed vs simulated PM_{2.5} concentrations - January 2024');
-legend('Observed concentration (CAMS)', 'Simulated concentration', 'Location', 'best');
-
-% Plot: Observed vs simulated concentrations in time [days]
+% Plot: CAMS vs simulated concentrations in time [days]
 time_days = t / 86400;
 
 figure;
@@ -555,13 +624,66 @@ grid on;
 
 xlabel('Time [days]');
 ylabel('PM_{2.5} concentration (\mug/m^3)');
-title(['CAMS vs simulated PM2.5 concentrations - ' period], 'Interpreter', 'none');
-legend('Observed concentration (CAMS)', 'Simulated concentration', 'Location', 'best');
+title(['Observed (CAMS data) vs simulated PM_{2.5} concentrations - ' strrep(period, '_', '/')]);
+legend('CAMS concentration', 'Simulated concentration', 'Location', 'best');
 xticks(0:1:ceil(max(time_days)));
 
-
-% Pearson correlation coefficient
+% Correlation coefficient
 R = corrcoef(C_i_ug, C_simulated_ug);
 r = R(1,2);
-fprintf('Correlation between the real concentration of PM2.5 and the simulated ones: %.3f\n', r);
+% Display correlation coefficient on the graph
+subtitle(sprintf('Correlation between observed and simulated PM2.5 concentrations: r = %.3f', r));
 
+% Mean Absolute Percentage Error (MAPE) [%]
+MAPE = mean(abs((C_simulated_ug - C_i_ug) ./ C_i_ug)) * 100;
+
+fprintf('The simulated concentrations deviate on average by %.2f %% from the CAMS concentrations.\n', MAPE);
+
+
+%% 10. Emission reduction scenarios
+
+% Emission reduction [%]
+reduction = input('Enter the emission reduction to apply (0-100 %): ');
+
+% Reduced emission rate
+qi_reduced = qi * (1 - reduction/100);
+
+% Simulation with reduced emissions
+C_reduced = simulation_mex(c_init, Ri, qi_reduced, H, vd, ...
+    C_i0, wind_speed, delta_x, t);
+
+% Conversion to µg/m^3
+C_reduced_ug = C_reduced * 1e9;
+
+% Comparison of monthly mean concentrations
+C_mean_reference = mean(C_simulated_ug);
+C_mean_reduced = mean(C_reduced_ug);
+
+% Reduction in PM2.5 concentrations [%]
+concentration_reduction = ...
+    (1 - C_mean_reduced/C_mean_reference) * 100;
+
+fprintf('Emission reduction: %.1f %%\n', reduction);
+fprintf('Reference mean concentration: %.2f µg/m³\n', C_mean_reference);
+fprintf('Reduced mean concentration: %.2f µg/m³\n', C_mean_reduced);
+fprintf('Concentration reduction: %.2f %%\n', concentration_reduction);
+
+
+% WHO daily air quality guideline [µg/m^3]
+WHO_limit = 15;
+
+% Daily mean PM2.5 concentrations for the data, the simulated and the
+% reduction scenario
+C_daily_reference_CAMS = mean(reshape(C_i_ug, 24, []), 1);
+C_daily_reference_simulated = mean(reshape(C_simulated_ug, 24, []), 1);
+C_daily_reference_reduction = mean(reshape(C_reduced_ug, 24, []), 1);
+
+% Number of days exceeding the WHO guideline
+days_reference_CAMS = sum(C_daily_reference_CAMS> WHO_limit);
+days_reference_simulated = sum(C_daily_reference_simulated > WHO_limit);
+days_reference_reduction = sum(C_daily_reference_reduction > WHO_limit);
+
+fprintf('\nNumber of days exceeding the WHO daily PM2.5 guideline:\n');
+fprintf('CAMS data: %d days\n', days_reference_CAMS);
+fprintf('Reference simulation: %d days\n', days_reference_simulated);
+fprintf('Emission reduction scenario (%.1f %%): %d days\n', reduction, days_reference_reduction);
