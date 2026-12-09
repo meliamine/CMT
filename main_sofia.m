@@ -86,7 +86,7 @@ time_height = datetime(1970,1,1) + seconds(double(time_height));
 time_temperature = datetime(1970,1,1) + seconds(double(time_temperature));
 
 % Check the CAMS time reference for each new study period
-ncreadatt(file_concentration_PM_25, 'time', 'units')
+ncreadatt(file_concentration_PM_25, 'time', 'units');
 
 % Convert CAMS timestamps from hours to datetime
 % Adjust the reference date if necessary
@@ -141,94 +141,70 @@ pm2p5_south = pm2p5(idx_lon_concentration, idx_south_concentration_outside, :);
 
 %% 4. Parameter calculations
 
-% Wind speed and direction u(t)
-
-% Calculate the hourly spatial mean of wind components
+% 4.1. Wind speed and direction
+% Hourly spatial mean of wind components [m/s]
 u10_box_mean = squeeze(mean(u10_box, [1 2]));
 v10_box_mean = squeeze(mean(v10_box, [1 2]));
 
-% Calculate wind speed [m/s]
+% Wind speed [m/s]
 wind_speed = sqrt(u10_box_mean.^2 + v10_box_mean.^2);
 
-% Calculate meteorological wind direction [degrees] useful for the incoming
-% concentration of PM 2.5
+% Meteorological wind direction [°]
 wind_direction = mod(atan2d(-u10_box_mean, -v10_box_mean), 360);
 
-
-% Mixing layer height H(t) 
-
-% Calculate the hourly spatial mean of the boundary layer height [m]
+% 4.2. Mixing layer height H(t)
+% Hourly spatial mean of mixing layer height [m]
 H = squeeze(mean(blh_box, [1 2]));
 
-
-% Temperature T(t)
-
-% Calculate the hourly spatial mean of temperature [K]
+% 4.3. Temperature T(t)
+% Hourly spatial mean of temperature [K]
 T = squeeze(mean(t2m_box, [1 2]));
 
-% Convert temperature from Kelvin to Celsius [°C]
+% Temperature [°C]
 T_celsius = T - 273.15;
 
+% 4.4. PM2.5 concentration C_i(t)
+% Hourly spatial mean of PM2.5 concentration [µg/m³]
+C_i_ug = squeeze(mean(pm2p5_box, [1 2]));
 
-% PM2.5 concentration C_i
+% Convert concentration to SI units [kg/m³]
+C_i = C_i_ug * 1e-9;
 
-% Calculate the hourly spatial mean of PM2.5 concentration [µg/m3]
-% Explication
-% Cette fois la moyenne ce fait sur les 15 points à l'interieur de notre boite.
-% Hypothèse du modèle : nous considérons que la moyenne arithmétique des 15 points
-% est représentative de la concentration dans l'ensemble de notre boîte.
-C_i = squeeze(mean(pm2p5_box, [1 2]));
-C_i = C_i * 1e-9; % Conversion from µg/m³ to kg/m³
-
-% Conversion from kg/m3 to µg/m3
-C_i_ug = C_i * 1e9;
-
-% Background concentration C_i0
-% Explication: Nous avons déjà sélectionné les points extérieurs à notre boîte. 
-% Il faut maintenant calculer leur moyenne spatiale pour chaque heure.
-% Calculate hourly mean PM2.5 concentrations outside the box [kg/m3]
+% 4.5. Incoming background concentration C_i0(t)
+% Mean PM2.5 concentrations outside each boundary [kg/m³]
 C_west = squeeze(mean(pm2p5_west, [1 2]))* 1e-9;
 C_east = squeeze(mean(pm2p5_east, [1 2]))* 1e-9;
 C_north = squeeze(mean(pm2p5_north, [1 2]))* 1e-9;
 C_south = squeeze(mean(pm2p5_south, [1 2]))* 1e-9;
 
-% Calculate incoming air flow weights [m^2/s]
+% Incoming airflow weights per unit mixing height [m²/s]
 w_west = max(u10_box_mean, 0) * height_box_sofia;
 w_east = max(-u10_box_mean, 0) * height_box_sofia;
-
 w_south = max(v10_box_mean, 0) * width_box_sofia;
 w_north = max(-v10_box_mean, 0) * width_box_sofia;
 
-% Calculate incoming PM2.5 concentration [kg/m3]
 w_total = w_west + w_east + w_south + w_north;
 
-C_i0 = (w_west .* C_west + w_east .* C_east ...
-    + w_south .* C_south + w_north .* C_north) ...
+% Weighted incoming PM2.5 concentration [kg/m³]
+C_i0 = (w_west .* C_west + w_east .* C_east + w_south .* C_south ...
+    + w_north .* C_north) ...
     ./ w_total;
 
 % Handle hours without wind
 C_i0(w_total == 0) = C_i(w_total == 0);
 
-
-% Effective box length delta_x
-
-% Define the characteristic box length [m]
-% Nous supposons une longueur caractéristique constante, indépendante de la direction du vent.
+% 4.6. Characteristic box length [m]
 delta_x = (width_box_sofia + height_box_sofia) / 2;
 
-% Dry deposition velocity vd [m/s]
+% 4.7. Dry deposition velocity [m/s]
 vd = 0.0018;
 
-
-% Emission rate q(t)
-
-% Calculate the hourly emission flux for the selected period [kg/m²/h]
+% 4.8. Emission flux
+% Calculate the emission flux for the selected period [kg/m²/h]
 q = emission_rate(month, year, lat_north, lat_south, lon_west, lon_east, A_box_sofia);
 
-% Convert emission rate to kg/m²/s
+% Convert emission flux to SI units [kg/m²/s]
 qi = q / 3600;
-
-
 
 %% 5. Estimation of Ri
 
@@ -243,50 +219,27 @@ C_i0 = double(C_i0(:));
 wind_speed = double(wind_speed(:));
 t = double(t(:));
 
+% Smooth PM2.5 concentrations using a Savitzky-Golay filter
 c_smooth = smoothdata(C_i, 'sgolay', 11);
-
-% lissage de H
-% H_smooth = smoothdata(H, 'sgolay', 11);
-% dHdt_smooth = fnval(fnder(sp, 1), time_s);
-for j = 244:248
-    fprintf('j=%d | c=%e | c_next=%e\n', ...
-        j, C_i(j), C_i(j+1));
-end
-
-id = 246;
-
-fprintf('c      = %.12e\n', C_i(id));
-fprintf('c_next = %.12e\n', C_i(id+1));
-fprintf('q      = %.12e\n', qi(id));
-fprintf('H      = %.12e\n', H(id));
-fprintf('c0     = %.12e\n', C_i0(id));
-fprintf('u      = %.12e\n', wind_speed(id));
-
-Hs = smoothdata(H, 'sgolay', 11);
-
-fprintf('Hs MATLAB = %.12e\n', Hs(246));
-fprintf('Hs MATLAB précédent = %.12e\n', Hs(245));
 
 % Calculate Ri [kg/m3/s]
 Ri = equadiff_mex(c_smooth, qi, H, vd, C_i0, wind_speed, delta_x, t);
 
-% Unit conversion
-Ri_ug = Ri * 1e9;
-Ri_hour = Ri * 1e9 * 3600;
-
-
+% Convert Ri for analysis and visualization
+Ri_ug = Ri * 1e9;           % [µg/m³/s]
+Ri_hour = Ri * 1e9 * 3600;  % [µg/m³/h]
 
 %% 6. Analysis of Ri
 
-% Analysis 1: Order of magnitude
+% Analysis 1: Order of magnitude of the model terms [kg/m³/s]
 emission = qi ./ H;
 deposition = vd .* C_i ./ H;
 transport = wind_speed ./ delta_x .* (C_i0 - C_i);
 
-fprintf('Emission : %.3e\n', mean(abs(emission)));
-fprintf('Deposition : %.3e\n', mean(abs(deposition)));
-fprintf('Transport : %.3e\n', mean(abs(transport)));
-fprintf('Ri : %.3e\n', mean(abs(Ri)));
+fprintf('\nEmission:   %.3e µg/m³/s\n', mean(abs(emission))*1e9);
+fprintf('Deposition: %.3e µg/m³/s\n', mean(abs(deposition))*1e9);
+fprintf('Transport:  %.3e µg/m³/s\n', mean(abs(transport))*1e9);
+fprintf('Ri:         %.3e µg/m³/s\n', mean(abs(Ri))*1e9);
 
 % Analysis 2: Temporal evolution of Ri over the month
 t_Ri = t(1:end-1);
@@ -320,20 +273,18 @@ xlim([0 23]);
 yline(0, '--k');
 grid on;
 
-% Common title
 sgtitle(['Temporal analysis of Ri - ' period], ...
         'Interpreter', 'none');
 
 % Analysis 4: Relationship between Ri and temperature
-
 % Align temperature with Ri
 T_Ri = T_celsius(1:end-1);
 
-% Pearson correlation coefficient
-R = corrcoef(T_Ri(:), Ri(:), 'Rows', 'complete');
-r = R(1,2);
+% correlation coefficient
+R_RT = corrcoef(T_Ri(:), Ri(:), 'Rows', 'complete');
+r_RT = R_RT(1,2);
 
-fprintf('Correlation between Ri and temperature: %.3f\n', r);
+fprintf('\nCorrelation between Ri and temperature: %.3f\n', r_RT);
 
 %% 7. Analysis of our parameters vs time
 
@@ -413,7 +364,7 @@ legend('ERA5 data', sprintf('Linear fit (r = %.3f)', r_HT), ...
 ylim([0 inf]);
 grid on;
 
-fprintf('Correlation between H and temperature: %.3f\n', r_HT);
+fprintf('\nCorrelation between H and temperature: %.3f\n', r_HT);
 
 % 2. Relationship between PM2.5 concentration and temperature
 subplot(2,1,2);
@@ -438,12 +389,11 @@ legend('CAMS data', sprintf('Linear fit (r = %.3f)', r_CT), ...
 ylim([0 inf]);
 grid on;
 
-fprintf('Correlation between PM2.5 and temperature: %.3f\n', r_CT);
+fprintf('\nCorrelation between PM2.5 and temperature: %.3f\n', r_CT);
 
 % Common title
 sgtitle(['Influence of temperature on H and PM2.5 - ' period], ...
         'Interpreter', 'none');
-
 
 %% Calcul des différentes contributions de Ri
 
@@ -506,16 +456,18 @@ fprintf('Correlation between H and temperature: %.3f\n', r_HT);
 
 %% 9. Simulation of PM2.5 concentrations
 
-% Initial conditions
+% Initial conditions and concentration limits
 C_i_max = max(C_i); 
 C_i_min = min(C_i);
+
 c_init = C_i(1);
 t_init = 0;
 
+% Numerical simulation
 C_simulated = simulation_mex(c_init, Ri, qi, H, vd, C_i0, wind_speed, delta_x, t);
 
-% Limit simulated concentrations to the monthly maximum 
-% to avoid abnormal values caused by our model.
+% Restrict simulated concentrations to the monthly CAMS range
+% to avoid abnormal values caused by the model
 for i = 1:length(C_simulated)
     if C_simulated(i) > C_i_max
         C_simulated(i) = C_i_max;
@@ -525,8 +477,7 @@ for i = 1:length(C_simulated)
     end
 end
 
-% Comparison between observed and simulated PM2.5 concentrations
-% Conversion from kg/m3 to µg/m3
+% Convert simulated concentrations to µg/m³
 C_simulated_ug = C_simulated * 1e9;
 
 % Plot: CAMS vs simulated concentrations in time [days]
@@ -544,62 +495,94 @@ title(['Observed (CAMS data) vs simulated PM_{2.5} concentrations - ' strrep(per
 legend('CAMS concentration', 'Simulated concentration', 'Location', 'best');
 xticks(0:1:ceil(max(time_days)));
 
+% Evaluation of simulation performance
 % Correlation coefficient
 R = corrcoef(C_i_ug, C_simulated_ug);
 r = R(1,2);
-% Display correlation coefficient on the graph
+
 subtitle(sprintf('Correlation between observed and simulated PM2.5 concentrations: r = %.3f', r));
 
 % Mean Absolute Percentage Error (MAPE) [%]
 MAPE = mean(abs((C_simulated_ug - C_i_ug) ./ C_i_ug)) * 100;
 
-fprintf('The simulated concentrations deviate on average by %.2f %% from the CAMS concentrations.\n', MAPE);
-
+fprintf('\nThe simulated concentrations deviate on average by %.2f %% from the CAMS concentrations.\n', MAPE);
 
 %% 10. Emission reduction scenarios
 
-% Emission reduction [%]
+% 10.1. Define the emission reduction scenario
+% User-defined emission reduction [%]
 reduction = input('Enter the emission reduction to apply (0-100 %): ');
 
-% Reduced emission rate
+% Apply the reduction factor to the reference emission flux
 qi_reduced = qi * (1 - reduction/100);
 
-% Simulation with reduced emissions
+% 10.2. Simulate PM2.5 concentrations with reduced emissions
+% Only the emission flux is modified.
+% All other model parameters remain unchanged.
 C_reduced = simulation_mex(c_init, Ri, qi_reduced, H, vd, ...
     C_i0, wind_speed, delta_x, t);
 
-% Conversion to µg/m^3
+% Restrict reduced concentrations to the monthly CAMS range
+% to avoid abnormal values caused by the model
+for i = 1:length(C_reduced)
+    if C_reduced(i) > C_i_max
+        C_reduced(i) = C_i_max;
+    end
+    if C_reduced(i) < C_i_min
+        C_reduced(i) = C_i_min;
+    end
+end
+
+% Convert concentrations from kg/m³ to µg/m³
 C_reduced_ug = C_reduced * 1e9;
 
-% Comparison of monthly mean concentrations
+% 10.3. Evaluate the reduction in monthly mean concentrations
+% Monthly mean concentrations [µg/m³]
 C_mean_reference = mean(C_simulated_ug);
 C_mean_reduced = mean(C_reduced_ug);
 
-% Reduction in PM2.5 concentrations [%]
+% Relative reduction in PM2.5 concentrations [%]
 concentration_reduction = ...
     (1 - C_mean_reduced/C_mean_reference) * 100;
 
+fprintf('\n--- Emission reduction scenario ---\n');
 fprintf('Emission reduction: %.1f %%\n', reduction);
 fprintf('Reference mean concentration: %.2f µg/m³\n', C_mean_reference);
 fprintf('Reduced mean concentration: %.2f µg/m³\n', C_mean_reduced);
 fprintf('Concentration reduction: %.2f %%\n', concentration_reduction);
 
+% Plot: Reference simulation vs reduced-emission simulation
+figure;
+plot(t/86400, C_simulated_ug, 'b-', 'LineWidth', 1.5);
+hold on;
+plot(t/86400, C_reduced_ug, 'r--', 'LineWidth', 1.5);
 
+xlabel('Time [days]');
+ylabel('PM_{2.5} concentration [\mug/m^3]');
+title(['Reference vs reduced PM_{2.5} concentrations - ' period], ...
+      'Interpreter', 'none');
+legend('Reference simulation', ...
+       sprintf('Reduced-emission simulation (%.1f %%)', reduction), ...
+       'Location', 'best');
+grid on;
+
+% 10.4. Evaluate exceedances of the WHO daily guideline
 % WHO daily air quality guideline [µg/m^3]
 WHO_limit = 15;
 
-% Daily mean PM2.5 concentrations for the data, the simulated and the
-% reduction scenario
+% Calculate daily mean concentrations from hourly values
 C_daily_reference_CAMS = mean(reshape(C_i_ug, 24, []), 1);
 C_daily_reference_simulated = mean(reshape(C_simulated_ug, 24, []), 1);
 C_daily_reference_reduction = mean(reshape(C_reduced_ug, 24, []), 1);
 
-% Number of days exceeding the WHO guideline
+% Count days exceeding the WHO daily guideline
 days_reference_CAMS = sum(C_daily_reference_CAMS> WHO_limit);
 days_reference_simulated = sum(C_daily_reference_simulated > WHO_limit);
 days_reference_reduction = sum(C_daily_reference_reduction > WHO_limit);
 
-fprintf('\nNumber of days exceeding the WHO daily PM2.5 guideline:\n');
+% Display the results
+fprintf('\n--- WHO daily guideline exceedances ---\n');
 fprintf('CAMS data: %d days\n', days_reference_CAMS);
 fprintf('Reference simulation: %d days\n', days_reference_simulated);
-fprintf('Emission reduction scenario (%.1f %%): %d days\n', reduction, days_reference_reduction);
+fprintf('Emission reduction scenario (%.1f %%): %d days\n', ...
+        reduction, days_reference_reduction);
