@@ -6,89 +6,72 @@ close all;
 
 %% Selection of the study period
 
+% User inputs
 month = input('Enter the month (1-12): ');
 year = input('Enter the year: ');
 
-% Explication: 
-% || = ou
-% mod(month,1) ~= 0 --> Le mois n'est pas un nombre entier.
+% Validate inputs
 if month < 1 || month > 12 || mod(month,1) ~= 0
     error('Invalid month. Enter an integer between 1 and 12.');
 end
 
+% Define the period and corresponding data folder
 period = sprintf('%02d_%04d', month, year);
 folder = ['data_' period];
 
 %% 1. Geographic boundaries and box dimensions
 
+% Geographic boundaries of the Sofia study area
 lat_north = 42.85;  % [°]
 lat_south = 42.60;  % [°]
-
 lon_west = 23.10;   % [°]
 lon_east = 23.60;   % [°]
 
-% Define the dimensions of our box
-% Thanks to a website, we found:
+% Box dimensions
 width_box_sofia = 40.76 * 10^3; % [m]
 height_box_sofia = 27.8 * 10^3; % [m]
 
-
-fprintf('North-South length: %.2f m\n', height_box_sofia);
-fprintf('East-West length: %.2f m\n', width_box_sofia);
-
-% Area of the box
+% Box area
 A_box_sofia = width_box_sofia * height_box_sofia; % [m^2]
 
-fprintf('Area: %.2f m^2\n', A_box_sofia);
+% Display box dimensions and area
+fprintf('\nNorth-South length: %.2f km\n', height_box_sofia/1e3);
+fprintf('East-West length: %.2f km\n', width_box_sofia/1e3);
+fprintf('Box area: %.2f km²\n', A_box_sofia/1e6);
 
 %% 2. Import the data for the selected period
 
-% Format des fichiers data = NetCDF (.nc)
-% Ce format stock en 3 dimensisions (lattitude, longitude, temps)
-% ncdisp(file_name) --> Permet de visualiser la structure du fichier,
-% pour après savoir comment attribuer des valeurs aux variables.
-% nc.read(file_name) --> Permet d'extraire les valeurs d'une variable.
-
-% Define the project folder
-% mfilename('fullpath') -->  trouve le chemin du dossier dans lequel se trouve ce script MATLAB.
-% fileparts(...) --> retire le nom du script pour ne conserver que le chemin du dossier
+% Locate the project folder
 project_folder = fileparts(mfilename('fullpath'));
 
-% Import: wind data
-% fullfile() --> permet de construire le chemin complet vers ton fichier en
-% assemblant le dossier principal et le sous dossier.
-% Donc file_vent est le chemin d'accès au fichier et non ces valeurs.
+% Import wind data (ERA5)
 file_vent = fullfile(project_folder, folder, ['vent_' period '.nc']);
 
-% Define wind's variables 
 u10 = ncread(file_vent, 'u10');
 v10 = ncread(file_vent, 'v10');
 lat_wind = ncread(file_vent, 'latitude');
 lon_wind = ncread(file_vent, 'longitude');
 time_wind = ncread(file_vent, 'valid_time');
 
-% Import: mixing layer height data
+% Import mixing layer height data (ERA5)
 file_height = fullfile(project_folder, folder, ['hauteur_' period '.nc']);
 
-% Define height's variable
 blh = ncread(file_height, 'blh');
 lat_height = ncread(file_height, 'latitude');
 lon_height = ncread(file_height, 'longitude');
 time_height = ncread(file_height, 'valid_time');
 
-% Import: temperature data
+% Import temperature data (ERA5)
 file_temperature = fullfile(project_folder, folder, ['temperature_' period '.nc']);
 
-% Define temperature's variables
 t2m = ncread(file_temperature, 't2m');
 lat_temperature = ncread(file_temperature, 'latitude');
 lon_temperature = ncread(file_temperature, 'longitude');
 time_temperature = ncread(file_temperature, 'valid_time');
 
-% Import: concentration data
+% Import PM2.5 concentration data (CAMS)
 file_concentration_PM_25 = fullfile(project_folder, folder, ['PM2.5_concentration_reduced_' period '.nc']);
 
-% Define concentration's variables
 pm2p5 = ncread(file_concentration_PM_25, 'pm2p5');
 lat_concentration = ncread(file_concentration_PM_25, 'lat');
 lon_concentration = ncread(file_concentration_PM_25, 'lon');
@@ -96,45 +79,20 @@ time_concentration = ncread(file_concentration_PM_25, 'time');
 
 %% 3. Data processing 
 
-% Convert ERA5 time in second to datetime
-% Explication:
-% Nos data n'ont pas été prise avec la même référence de temps initiale. 
-% ERA5 additionne les secondes écoulées depuis le 1 janvier 1970. 
-% CAMS additionne les heures écoulées depuis le 1 janvier 2024.
-% Grâce à datetime(), on peut convertir ces deux représentations en dates identiques 
-% pour pouvoir comparer et associer nos données.
-% De base on a des int, on transforme en double. 
-% Ensuite, datetime donne la valeur de référence du début des mesures. 
-% Puis, on additionne les secondes mesurée à la date de référence pour avoir la vrai
-% date en heur/jour/mois/années. Et on remplace par notre nouvelle valeure.
-% !!! Les deux sources possèdent 744 valeurs temporelles, avec un pas de temps identique de 1 heure. 
-% Seule leur représentation initiale du temps est différente.
-
+% 3.1. Temporal consistency
+% Convert ERA5 timestamps from Unix seconds to datetime
 time_wind = datetime(1970,1,1) + seconds(double(time_wind));   
 time_height = datetime(1970,1,1) + seconds(double(time_height));
 time_temperature = datetime(1970,1,1) + seconds(double(time_temperature));
 
-
-
-% IMPORTANT: For each new period, check the time reference of the CAMS
-% data using the following command:
-
+% Check the CAMS time reference for each new study period
 ncreadatt(file_concentration_PM_25, 'time', 'units')
 
-% Check whether the hours are counted from the first day of the month,
-% the first day of the year, or another reference date.
-% Adjust the reference date in datetime() below if necessary.
-
-% Convert CAMS time from hours to datetime
+% Convert CAMS timestamps from hours to datetime
+% Adjust the reference date if necessary
 time_concentration = datetime(year,month,1) + hours(time_concentration);
 
-
-% Check temporal consistency
-% Explication:
-% La fonction isequal compare si les deux tableaux sont égaux.
-% Si oui, elle renvoie 1, sinon 0.
-% Cela permet d'arrêter le programme si les données ne correspondent pas aux mêmes heures.
-
+% Check temporal consistency between datasets
 if ~isequal(time_wind, time_height) || ...
    ~isequal(time_wind, time_temperature) || ...
    ~isequal(time_wind, time_concentration)
@@ -142,61 +100,42 @@ if ~isequal(time_wind, time_height) || ...
     error('Temporal inconsistency between datasets.');
 end
 
-% Geographic selection
-
-% Select wind points inside the box
-% Explication:
-% La fonction find() récupère les indices des points qui respectent les conditions.
+% 3.2. Geographic selection inside the box
+% Wind
 idx_lat_wind = find(lat_wind >= lat_south & lat_wind <= lat_north);
 idx_lon_wind = find(lon_wind >= lon_west & lon_wind <= lon_east);
-
-% Extract the corresponding wind data
-% Explication:
-% Le symbole : dans la troisième dimension permet de conserver toutes les données horaires de janvier 2024, 
-% tout en sélectionnant uniquement les points géographiques situés à l'intérieur de notre boîte.
-% Parce que le vent est un tableau 4x3x744, 
-% avec 4 = longitude et 3 = latitudes et 744 = heures
-% On va donc obtenir les valeurs de u10 et v10 dans un tableau 2x1x744
 
 u10_box = u10(idx_lon_wind, idx_lat_wind, :);
 v10_box = v10(idx_lon_wind, idx_lat_wind, :);
 
-% Select mixing layer height inside the box
+% Mixing layer height
 idx_lat_height = find(lat_height >= lat_south & lat_height <= lat_north);
 idx_lon_height = find(lon_height >= lon_west & lon_height <= lon_east);
 
-% Extract the corresponding mixing layer height data
 blh_box = blh(idx_lon_height, idx_lat_height, :);
 
-% Select temperature inside the box
+% Temperature
 idx_lat_temperature = find(lat_temperature >= lat_south & lat_temperature <= lat_north);
 idx_lon_temperature = find(lon_temperature >= lon_west & lon_temperature <= lon_east);
 
-% Extract the corresponding temperature data
 t2m_box = t2m(idx_lon_temperature, idx_lat_temperature, :);
 
-% Select the concentration of PM 2.5 inside the box
+% PM2.5 concentration
 idx_lat_concentration = find(lat_concentration >= lat_south & lat_concentration <= lat_north);
 idx_lon_concentration = find(lon_concentration >= lon_west & lon_concentration <= lon_east);
 
-% Extract the corresponding concentration of PM 2.5 data
 pm2p5_box = pm2p5(idx_lon_concentration, idx_lat_concentration, :);
 
-% Select PM2.5 points outside each boundary
-%Explication:
-% Pour avoir la concentration entrant dans notre boite, on a besoin d'avoir
-% les concentration de PM 2.5 en tenant compte de la direction du vent.
-% Exemple: Si le vent vient de l'Ouest, nous utilisons les concentrations à l'Ouest de la boîte. 
+% 3.3. Geographic selection outside the box
+% Select PM2.5 grid points outside each boundary
 idx_west_concentration_outside = find(lon_concentration < lon_west);
 idx_east_concentration_outside = find(lon_concentration > lon_east);
 idx_north_concentration_outside = find(lat_concentration > lat_north);
 idx_south_concentration_outside = find(lat_concentration < lat_south);
 
-
-% Extract the corresponding PM2.5 concentration data
+% Extract PM2.5 concentrations outside the box
 pm2p5_west = pm2p5(idx_west_concentration_outside, idx_lat_concentration, :);
 pm2p5_east = pm2p5(idx_east_concentration_outside, idx_lat_concentration, :);
-
 pm2p5_north = pm2p5(idx_lon_concentration, idx_north_concentration_outside, :);
 pm2p5_south = pm2p5(idx_lon_concentration, idx_south_concentration_outside, :);
 
@@ -205,41 +144,20 @@ pm2p5_south = pm2p5(idx_lon_concentration, idx_south_concentration_outside, :);
 % Wind speed and direction u(t)
 
 % Calculate the hourly spatial mean of wind components
-% Explication:
-% mean(..., [1 2])calcule la moyenne selon les dimensions longitude et latitude.
-% squeeze() supprime les dimensions de taille 1.
-% Parce qu'après avoir calculé la moyenne spatiale, 
-% les dimensions longitude et latitude ne sont plus utiles pour notre modèle.
-% On obtient donc deux vecteurs de dimensions 744x1.
 u10_box_mean = squeeze(mean(u10_box, [1 2]));
 v10_box_mean = squeeze(mean(v10_box, [1 2]));
 
 % Calculate wind speed [m/s]
-% Explication: 
-% Le symbole .^2 permet de mettre au carré chaque valeur du vecteur individuellement.
 wind_speed = sqrt(u10_box_mean.^2 + v10_box_mean.^2);
 
 % Calculate meteorological wind direction [degrees] useful for the incoming
 % concentration of PM 2.5
-% Explication:
-% Les composantes u10 et v10 indiquent vers où se déplace le vent. 
-% Cependant, en météorologie, on indique la direction d'où vient le vent.
-% C'est pour ça qu'on met un moins devant u10 et v10.
-% atan2d() calcule l'angle à partir des deux composantes du vecteur, directement en degrés.
-% Cette fonction retourne  un angle compris entre −180° et 180°.
-% La fonction mod() permet de convertir cet angle pour qu'il soit compris entre 0° et 360°
 wind_direction = mod(atan2d(-u10_box_mean, -v10_box_mean), 360);
 
 
 % Mixing layer height H(t) 
 
 % Calculate the hourly spatial mean of the boundary layer height [m]
-
-% Explication: 
-% On calcul la moyenne entre les deux points ERA5 situés dans notre boîte.
-% Hypothèse du modèle : nous considérons la hauteur moyenne des deux points 
-% ERA5 comme représentative de toute notre boîte.
-% J'ai nomé H = hauteur moyenne dans la box, qu'on pourra utilisé pour l'équation.
 H = squeeze(mean(blh_box, [1 2]));
 
 
@@ -249,8 +167,6 @@ H = squeeze(mean(blh_box, [1 2]));
 T = squeeze(mean(t2m_box, [1 2]));
 
 % Convert temperature from Kelvin to Celsius [°C]
-% Explication
-% Avoir T en celsius peut être plus simple pour les graphiques.
 T_celsius = T - 273.15;
 
 
@@ -576,7 +492,7 @@ legend('dc/dt', '-q/H', '-c0*u/deltaX', ...
 
 xlabel('Time [days]');
 ylabel('Contribution [\mug/m^3/s]');
-title('Individual contributions to R_i (days 9-11)');
+title('Individual contributions to R_i (days 3-8)');
 
 grid on;
 hold off;
