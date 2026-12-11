@@ -421,7 +421,7 @@ T6 = c_smooth(1:n) .* dH_dt(1:n) ./ H(1:n);
 time_days = t(1:n) ./ 86400;
 
 %% Sélection de la période entre les jours 9 et 11
-idx = (time_days >= 3) & (time_days <= 8);
+idx = (time_days >= 0) & (time_days <= 31);
 
 %% Tracé des contributions
 figure;
@@ -442,7 +442,7 @@ legend('dc/dt', '-q/H', '-c0*u/deltaX', ...
 
 xlabel('Time [days]');
 ylabel('Contribution [\mug/m^3/s]');
-title('Individual contributions to R_i (days 3-8)');
+title('Individual contributions to R_i');
 
 grid on;
 hold off;
