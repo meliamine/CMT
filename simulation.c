@@ -3,6 +3,23 @@
 
 
 double * simulation(double ci0, double * R, double * q, double * H, double vd, double * c0, double * u, double deltaX, double * t, int lenfile) {
+    // simulation calculates the concentrations of PM2.5
+
+    // Parameters:
+    // ci0: first concentration of the month, inside the box
+    // R: secondary production rate
+    // q: emission rate
+    // H: mixing layer height
+    // vd: dry deposition velocity
+    // c0: incoming background concentrations
+    // u: windspeed
+    // deltaX: box length, width of Sofia
+    // t: time
+    // lenfile: length of the file of each parameters (each have the same)
+
+    // Returns: c, the concentrations of PM2.5
+
+    
     // Resolution of the differential equation
     double k1;
     double k2;
