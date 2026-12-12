@@ -3,6 +3,7 @@
 
 #include <stdlib.h>
 
+// call of the function we refer to
 double * simulation(double ci0, double * R, double * q, double * H, double vd, double * c0, double * u, double deltaX, double * t, int lenfile);
 
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
