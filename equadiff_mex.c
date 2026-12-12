@@ -3,10 +3,10 @@
 
 #include <stdlib.h>
 
-// the function we refer to
+// call the function we refer to
 double *equadiff(double * c, double * q, double * H, double vd, double * c0, double * u, double deltaX, double * t, int lenfile);
 
-// equivalent of the main function
+
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
 
     // Verify that we have the right sizes of inputs and outputs of the function equadiff
