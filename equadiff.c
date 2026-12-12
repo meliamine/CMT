@@ -4,6 +4,21 @@
 
 
 double * equadiff(double * c, double * q, double * H, double vd, double * c0, double * u, double deltaX, double * t, int lenfile) {   
+    
+    // equadiff calculates the secondary production rate of PM2.5 R
+    
+    // Parameters:
+    // c: concentrations inside the box
+    // q: emission rate
+    // H: mixing layer height
+    // vd: dry deposition velocity
+    // c0: incoming background concentrations
+    // u: windspeed
+    // deltaX: box length, width of Sofia
+    // t: time
+    // lenfile: length of the file of each parameters (each have the same)
+
+    // returns the secondary production rate of PM2.5, R
 
     double * R = malloc(lenfile * sizeof(double));
 
@@ -17,6 +32,7 @@ double * equadiff(double * c, double * q, double * H, double vd, double * c0, do
     double dt = 0;
     double dc = 0;
     for (int i=0; i<lenfile; i++) {
+        // derivatives
         dH = H[i+1] - H[i];
         dt = t[i+1] - t[i];
         dc = c[i+1] - c[i];
