@@ -1,6 +1,6 @@
 # CMT Project
 ## Introduction to the project
-This project aims to study the influence of weather conditions on the PM2.5 concentrations and how a reduction of the PM2.5 emissions could improve air quality. It focuses on the city of Sofia, Bulgaria, which experiences severe episodes of pollution during the winter.
+This project aims to study the influence of weather conditions on the PM2.5 concentrations and the potential effect of a reduction of the PM2.5 emissions on air quality. It focuses on the city of Sofia, Bulgaria, which experiences severe episodes of pollution during the winter.
 
 ## Project description
 The program bases itself on the Eulerian box model equations, which describes the behavior of the concentrations of pollutants in the atmosphere with regards to the emission rate (primary and secondary) and other atmospherical characteristics. 
@@ -15,7 +15,7 @@ After that, the files that the repository contain can be opened in the environme
 ## Credits
 The work was splited like following:
 - Lina Monticelli wrote the code part in MATLAB, collected, cleaned the data and plotted the graphs;
-- Mélia Rochat wrote the code part in C (function and mex files), the README file and the report, except the part on data collecting and cleaning.
+- Mélia Rochat wrote the code part in C (functions and mex files), the README file and the report, except the part on data collecting and cleaning.
 
 We acknowledge that we made use of AI to understand particular concepts of atmospheric chemistry that we needed for the project and to proofread some parts of the code.
 
