@@ -12,4 +12,12 @@ First, you will need an environment of development. The environment needs to hav
 
 After that, the files that the repository contain can be opened in the environment of development. Open the main_sofia.m file and run the commands "mex -R2018a equadiff_mex.c equadiff.c" and "mex -R2018a simulation_mex.c simulation.c" from the terminal to compile the files written in C. The program can be run by clicking on the Run button. Several inputs are to made, depending on the month, the year and the percentage of reduction of emissions of interest.
 
+## Credits
+The work was splited like following:
+- Lina Monticelli wrote the code part in MATLAB, collected, cleaned the data and plotted the graphs;
+- Mélia Rochat wrote the code part in C (function and mex files), the README file and the report, except the part on data collecting and cleaning.
+
+We acknowledge that we made use of AI to understand particular concepts of atmospheric chemistry that we needed for the project and to proofread some parts of the code.
+
+
 
