@@ -22,9 +22,10 @@ mex -R2018a simulation_mex.c simulation.c
 in the terminal to compile the files written in C. 
 
 Several inputs are to make, depending on the month, the year and the percentage of reduction of emissions of interest:
+
 <img src="Images/MonthOfInterest.png" width="200" alt="Month of interest">
 
-<img src="Images/YearOfInterest.png" width="100" alt="Year of interest">
+<img src="Images/YearOfInterest.png" width="150" alt="Year of interest">
 
 <img src="Images/ReductionOfInterest.png" width="400" alt="Reduction percentage of interest">
 
