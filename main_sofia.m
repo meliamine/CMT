@@ -17,7 +17,7 @@ end
 
 % Define the period and corresponding data folder
 period = sprintf('%02d_%04d', month, year);
-folder = ['data_' period];
+folder = fullfile('data', ['data_' period]);
 
 %% 1. Geographic boundaries and box dimensions
 
@@ -77,6 +77,14 @@ lat_concentration = ncread(file_concentration_PM_25, 'lat');
 lon_concentration = ncread(file_concentration_PM_25, 'lon');
 time_concentration = ncread(file_concentration_PM_25, 'time');
 
+% Import friction velocity (ERA5)
+file_friction_velocity = fullfile(project_folder, folder, ['friction_velocity_' period '.nc']);
+
+friction_velocity = ncread(file_friction_velocity, 'zust');
+lat_friction = ncread(file_friction_velocity, 'latitude');
+lon_friction = ncread(file_friction_velocity, 'longitude');
+
+
 %% 3. Data processing 
 
 % 3.1. Temporal consistency
@@ -126,6 +134,12 @@ idx_lon_concentration = find(lon_concentration >= lon_west & lon_concentration <
 
 pm2p5_box = pm2p5(idx_lon_concentration, idx_lat_concentration, :);
 
+% Friction velocity
+idx_lat_friction_velocity = find(lat_friction_velocity >= lat_south & lat_friction_velocity <= lat_north);
+idx_lon_friction_velocity = find(lon_friction_velocity >= lon_west & lon_friction_velocity <= lon_east);
+
+friction_velocity_box = friction_velocity(idx_lon_friction_velocity, idx_lat_friction_velocity, :);
+
 % 3.3. Geographic selection outside the box
 % Select PM2.5 grid points outside each boundary
 idx_west_concentration_outside = find(lon_concentration < lon_west);
@@ -138,6 +152,8 @@ pm2p5_west = pm2p5(idx_west_concentration_outside, idx_lat_concentration, :);
 pm2p5_east = pm2p5(idx_east_concentration_outside, idx_lat_concentration, :);
 pm2p5_north = pm2p5(idx_lon_concentration, idx_north_concentration_outside, :);
 pm2p5_south = pm2p5(idx_lon_concentration, idx_south_concentration_outside, :);
+
+
 
 %% 4. Parameter calculations
 
@@ -205,6 +221,9 @@ q = emission_rate(month, year, lat_north, lat_south, lon_west, lon_east, A_box_s
 
 % Convert emission flux to SI units [kg/m²/s]
 qi = q / 3600;
+
+% 4.9. Mean friction velocity [m/s] (For the analysis of vd)
+u_star = squeeze(mean(friction_velocity_box, [1 2], 'omitnan'));
 
 %% 5. Estimation of Ri
 
@@ -456,6 +475,7 @@ fprintf('Correlation between H and temperature: %.3f\n', r_HT);
 
 %% 9. Simulation of PM2.5 concentrations
 
+
 % Initial conditions and concentration limits
 C_i_max = max(C_i); 
 C_i_min = min(C_i);
@@ -465,6 +485,11 @@ t_init = 0;
 
 % Numerical simulation
 C_simulated = simulation_mex(c_init, Ri, qi, H, vd, C_i0, wind_speed, delta_x, t);
+
+% Store simulated concentrations before clipping
+C_simulated_raw = C_simulated;
+% Convert simulated concentrations to µg/m³
+C_simulated_raw_ug = C_simulated_raw * 1e9;
 
 % Restrict simulated concentrations to the monthly CAMS range
 % to avoid abnormal values caused by the model
@@ -586,3 +611,40 @@ fprintf('CAMS data: %d days\n', days_reference_CAMS);
 fprintf('Reference simulation: %d days\n', days_reference_simulated);
 fprintf('Emission reduction scenario (%.1f %%): %d days\n', ...
         reduction, days_reference_reduction);
+
+
+%% Sensitivity analysis of the deposition velocity
+
+% Gravitational settling velocity [m/s]
+vg = 3.7e-5;
+
+% Empirical coefficient for urban surfaces [-]
+a1 = 0.0043;
+
+% Time-dependent dry deposition velocity [m/s]
+vd_variable = vg + a1 .* u_star;
+
+
+% Simulation with modified deposition velocity
+C_sensitivity = simulation_mex(c_init, Ri, qi, H, vd_variable, C_i0, wind_speed, delta_x, t);
+
+% Convert concentrations to µg/m³
+C_sensitivity_ug = C_sensitivity * 1e9;
+
+
+figure;
+hold on;
+
+plot(t/86400, C_simulated_raw_ug,'b', 'LineWidth', 1.2);
+
+plot(t/86400, C_sensitivity_ug, 'r', 'LineWidth', 1.2);
+
+xlabel('Time [days]');
+ylabel('PM2.5 concentration [\mug/m^3]');
+
+title('Influence of time-dependent dry deposition velocity');
+
+legend('Constant v_d', 'Variable v_d', 'Location', 'best');
+
+grid on;
+hold off;
