@@ -6,7 +6,7 @@ function q = emission_rate(month, year, lat_north, lat_south, lon_west, lon_east
 
 %% 1. import emission files
 project_folder = fileparts(mfilename('fullpath'));
-folder = fullfile(project_folder, 'data_emissions');
+folder = fullfile(project_folder, 'data', 'data_emissions');
 folder_year = fullfile(folder, num2str(year));
 
 % Select emission files for the chosen year
