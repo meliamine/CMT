@@ -1,8 +1,8 @@
-% Projet CMT - PM2.5 Sofia
-% Clean up the environnment of work
+% CMT Project - PM2.5 Sofia
 clear;
 clc;
 close all;
+
 
 %% Selection of the study period
 
@@ -19,15 +19,16 @@ end
 period = sprintf('%02d_%04d', month, year);
 folder = fullfile('data', ['data_' period]);
 
+
 %% 1. Geographic boundaries and box dimensions
 
-% Geographic boundaries of the Sofia study area
+% Geographic boundaries
 lat_north = 42.85;  % [°]
 lat_south = 42.60;  % [°]
 lon_west = 23.10;   % [°]
 lon_east = 23.60;   % [°]
 
-% Box dimensions
+% Box dimensions 
 width_box_sofia = 40.76 * 10^3; % [m]
 height_box_sofia = 27.8 * 10^3; % [m]
 
@@ -39,6 +40,7 @@ fprintf('\nNorth-South length: %.2f km\n', height_box_sofia/1e3);
 fprintf('East-West length: %.2f km\n', width_box_sofia/1e3);
 fprintf('Box area: %.2f km²\n', A_box_sofia/1e6);
 
+
 %% 2. Import the data for the selected period
 
 % Locate the project folder
@@ -47,8 +49,8 @@ project_folder = fileparts(mfilename('fullpath'));
 % Import wind data (ERA5)
 file_vent = fullfile(project_folder, folder, ['vent_' period '.nc']);
 
-u10 = ncread(file_vent, 'u10');
-v10 = ncread(file_vent, 'v10');
+u10 = ncread(file_vent, 'u10');  % [m/s]
+v10 = ncread(file_vent, 'v10');  % [m/s]
 lat_wind = ncread(file_vent, 'latitude');
 lon_wind = ncread(file_vent, 'longitude');
 time_wind = ncread(file_vent, 'valid_time');
@@ -56,7 +58,7 @@ time_wind = ncread(file_vent, 'valid_time');
 % Import mixing layer height data (ERA5)
 file_height = fullfile(project_folder, folder, ['hauteur_' period '.nc']);
 
-blh = ncread(file_height, 'blh');
+blh = ncread(file_height, 'blh');  % [m]
 lat_height = ncread(file_height, 'latitude');
 lon_height = ncread(file_height, 'longitude');
 time_height = ncread(file_height, 'valid_time');
@@ -64,7 +66,7 @@ time_height = ncread(file_height, 'valid_time');
 % Import temperature data (ERA5)
 file_temperature = fullfile(project_folder, folder, ['temperature_' period '.nc']);
 
-t2m = ncread(file_temperature, 't2m');
+t2m = ncread(file_temperature, 't2m');  % [K]
 lat_temperature = ncread(file_temperature, 'latitude');
 lon_temperature = ncread(file_temperature, 'longitude');
 time_temperature = ncread(file_temperature, 'valid_time');
@@ -72,17 +74,10 @@ time_temperature = ncread(file_temperature, 'valid_time');
 % Import PM2.5 concentration data (CAMS)
 file_concentration_PM_25 = fullfile(project_folder, folder, ['PM2.5_concentration_reduced_' period '.nc']);
 
-pm2p5 = ncread(file_concentration_PM_25, 'pm2p5');
+pm2p5 = ncread(file_concentration_PM_25, 'pm2p5'); % [kg/m^3]
 lat_concentration = ncread(file_concentration_PM_25, 'lat');
 lon_concentration = ncread(file_concentration_PM_25, 'lon');
 time_concentration = ncread(file_concentration_PM_25, 'time');
-
-% Import friction velocity (ERA5)
-file_friction_velocity = fullfile(project_folder, folder, ['friction_velocity_' period '.nc']);
-
-friction_velocity = ncread(file_friction_velocity, 'zust');
-lat_friction = ncread(file_friction_velocity, 'latitude');
-lon_friction = ncread(file_friction_velocity, 'longitude');
 
 
 %% 3. Data processing 
@@ -134,12 +129,6 @@ idx_lon_concentration = find(lon_concentration >= lon_west & lon_concentration <
 
 pm2p5_box = pm2p5(idx_lon_concentration, idx_lat_concentration, :);
 
-% Friction velocity
-idx_lat_friction_velocity = find(lat_friction_velocity >= lat_south & lat_friction_velocity <= lat_north);
-idx_lon_friction_velocity = find(lon_friction_velocity >= lon_west & lon_friction_velocity <= lon_east);
-
-friction_velocity_box = friction_velocity(idx_lon_friction_velocity, idx_lat_friction_velocity, :);
-
 % 3.3. Geographic selection outside the box
 % Select PM2.5 grid points outside each boundary
 idx_west_concentration_outside = find(lon_concentration < lon_west);
@@ -152,7 +141,6 @@ pm2p5_west = pm2p5(idx_west_concentration_outside, idx_lat_concentration, :);
 pm2p5_east = pm2p5(idx_east_concentration_outside, idx_lat_concentration, :);
 pm2p5_north = pm2p5(idx_lon_concentration, idx_north_concentration_outside, :);
 pm2p5_south = pm2p5(idx_lon_concentration, idx_south_concentration_outside, :);
-
 
 
 %% 4. Parameter calculations
@@ -188,23 +176,21 @@ C_i = C_i_ug * 1e-9;
 
 % 4.5. Incoming background concentration C_i0(t)
 % Mean PM2.5 concentrations outside each boundary [kg/m³]
-C_west = squeeze(mean(pm2p5_west, [1 2]))* 1e-9;
-C_east = squeeze(mean(pm2p5_east, [1 2]))* 1e-9;
-C_north = squeeze(mean(pm2p5_north, [1 2]))* 1e-9;
-C_south = squeeze(mean(pm2p5_south, [1 2]))* 1e-9;
+C_west  = squeeze(mean(pm2p5_west, [1 2])) * 1e-9;
+C_east  = squeeze(mean(pm2p5_east, [1 2])) * 1e-9;
+C_north = squeeze(mean(pm2p5_north, [1 2])) * 1e-9;
+C_south = squeeze(mean(pm2p5_south, [1 2])) * 1e-9;
 
 % Incoming airflow weights per unit mixing height [m²/s]
-w_west = max(u10_box_mean, 0) * height_box_sofia;
-w_east = max(-u10_box_mean, 0) * height_box_sofia;
+w_west  = max(u10_box_mean, 0) * height_box_sofia;
+w_east  = max(-u10_box_mean, 0) * height_box_sofia;
 w_south = max(v10_box_mean, 0) * width_box_sofia;
 w_north = max(-v10_box_mean, 0) * width_box_sofia;
 
 w_total = w_west + w_east + w_south + w_north;
 
 % Weighted incoming PM2.5 concentration [kg/m³]
-C_i0 = (w_west .* C_west + w_east .* C_east + w_south .* C_south ...
-    + w_north .* C_north) ...
-    ./ w_total;
+C_i0 = (w_west .* C_west + w_east .* C_east + w_south .* C_south + w_north .* C_north)./ w_total;
 
 % Handle hours without wind
 C_i0(w_total == 0) = C_i(w_total == 0);
@@ -222,8 +208,6 @@ q = emission_rate(month, year, lat_north, lat_south, lon_west, lon_east, A_box_s
 % Convert emission flux to SI units [kg/m²/s]
 qi = q / 3600;
 
-% 4.9. Mean friction velocity [m/s] (For the analysis of vd)
-u_star = squeeze(mean(friction_velocity_box, [1 2], 'omitnan'));
 
 %% 5. Estimation of Ri
 
@@ -248,6 +232,7 @@ Ri = equadiff_mex(c_smooth, qi, H, vd, C_i0, wind_speed, delta_x, t);
 Ri_ug = Ri * 1e9;           % [µg/m³/s]
 Ri_hour = Ri * 1e9 * 3600;  % [µg/m³/h]
 
+
 %% 6. Analysis of Ri
 
 % Analysis 1: Order of magnitude of the model terms [kg/m³/s]
@@ -264,9 +249,8 @@ fprintf('Ri:         %.3e µg/m³/s\n', mean(abs(Ri))*1e9);
 t_Ri = t(1:end-1);
 
 figure;
-
 subplot(2,1,1);
-plot(t_Ri/86400, Ri*1e9, 'LineWidth', 1.5);
+plot(t_Ri/86400, Ri_ug, 'LineWidth', 1.5);
 xlabel('Time [days]');
 ylabel('Ri [µg/m³/s]');
 title('Temporal evolution of Ri');
@@ -305,6 +289,7 @@ r_RT = R_RT(1,2);
 
 fprintf('\nCorrelation between Ri and temperature: %.3f\n', r_RT);
 
+
 %% 7. Analysis of our parameters vs time
 
 % Calculation of mean diurnal profiles
@@ -315,7 +300,7 @@ hours = 0:23;
 
 figure;
 
-% 1. Mixing layer height vs time
+% 7.1. Mixing layer height vs time
 subplot(2,2,1);
 plot(t/86400, H, '-', 'LineWidth', 1.5);
 ylabel('H [m]');
@@ -323,7 +308,7 @@ title('H vs Time');
 yline(0, '--k');
 grid on;
 
-% 2. Mean diurnal profile of H
+% 7.2. Mean diurnal profile of H
 subplot(2,2,2);
 plot(hours, H_diurnal, '-o', 'LineWidth', 1.5);
 ylabel('Mean H [m]');
@@ -332,7 +317,7 @@ xticks(0:2:23);
 xlim([0 23]);
 grid on;
 
-% 3. PM2.5 concentration vs time
+% 7.3. PM2.5 concentration vs time
 subplot(2,2,3);
 plot(t/86400, C_i_ug, '-', 'LineWidth', 1.5);
 xlabel('Time [days]');
@@ -341,7 +326,7 @@ title('PM2.5 concentration vs Time');
 yline(0, '--k');
 grid on;
 
-% 4. Mean diurnal profile of PM2.5 concentration
+% 7.4. Mean diurnal profile of PM2.5 concentration
 subplot(2,2,4);
 plot(hours, C_i_diurnal, '-o', 'LineWidth', 1.5);
 xlabel('Hour of the day [h]');
@@ -351,16 +336,14 @@ xticks(0:2:23);
 xlim([0 23]);
 grid on;
 
-% Common title
-sgtitle(['Temporal analysis of H and PM2.5 - ' period], ...
-        'Interpreter', 'none');
+sgtitle(['Temporal analysis of H and PM2.5 - ' period], 'Interpreter', 'none');
 
-%% 8. Analysis of our parameters vs temperature
-% Analysis of H and PM2.5 concentrations vs temperature
+
+%% 8. Relationship between temperature, H and PM2.5 concentrations
 
 figure;
 
-% 1. Relationship between mixing layer height and temperature
+% 8.1. Relationship between mixing layer height and temperature
 subplot(2,1,1);
 scatter(T_celsius, H, 15, 'filled');
 hold on;
@@ -385,7 +368,7 @@ grid on;
 
 fprintf('\nCorrelation between H and temperature: %.3f\n', r_HT);
 
-% 2. Relationship between PM2.5 concentration and temperature
+% 8.2. Relationship between PM2.5 concentration and temperature
 subplot(2,1,2);
 scatter(T_celsius, C_i*1e9, 15, 'filled');
 hold on;
@@ -410,78 +393,56 @@ grid on;
 
 fprintf('\nCorrelation between PM2.5 and temperature: %.3f\n', r_CT);
 
-% Common title
 sgtitle(['Influence of temperature on H and PM2.5 - ' period], ...
         'Interpreter', 'none');
 
-%% Calcul des différentes contributions de Ri
 
-% Numerical derivation of H
+%% 9. Analysis of individual contributions to Ri
+
+% Calculation of the individual contributions to Ri [kg/m³/s]
 dH_dt = diff(H(:)) ./ diff(t(:));
-
-% Nombre d'intervalles
 n = length(t) - 1;
 
-% Contribution de la variation de concentration
-T1 = diff(c_smooth) ./ diff(t);
+T1 = diff(c_smooth) ./ diff(t);                       % Concentration variation
+T2 = -qi(1:n) ./ H(1:n);                              % Emissions
+T3 = -C_i0(1:n) .* wind_speed(1:n) ./ delta_x;        % Incoming transport
+T4 = vd .* c_smooth(1:n) ./ H(1:n);                   % Dry deposition
+T5 = wind_speed(1:n) .* c_smooth(1:n) ./ delta_x;     % Outgoing transport
+T6 = c_smooth(1:n) .* dH_dt ./ H(1:n);                % Mixing layer height variation
 
-% Autres contributions
-T2 = -qi(1:n) ./ H(1:n);
-
-T3 = -C_i0(1:n) .* wind_speed(1:n) ./ delta_x;
-
-T4 = vd .* c_smooth(1:n) ./ H(1:n);
-
-T5 = wind_speed(1:n) .* c_smooth(1:n) ./ delta_x;
-
-T6 = c_smooth(1:n) .* dH_dt(1:n) ./ H(1:n);
-
-%% Temps associé à chaque intervalle (en jours)
+% Time vector [days] and period selection
 time_days = t(1:n) ./ 86400;
-
-%% Sélection de la période entre les jours 9 et 11
 idx = (time_days >= 0) & (time_days <= 31);
 
-%% Tracé des contributions
+% Plot individual contributions [µg/m³/s]
 figure;
 
-plot(time_days(idx), T1(idx), 'LineWidth', 1.2);
+plot(time_days(idx), T1(idx)*1e9, 'LineWidth', 1.2);
 hold on;
-plot(time_days(idx), T2(idx), 'LineWidth', 1.2);
-plot(time_days(idx), T3(idx), 'LineWidth', 1.2);
-plot(time_days(idx), T4(idx), 'LineWidth', 1.2);
-plot(time_days(idx), T5(idx), 'LineWidth', 1.2);
-plot(time_days(idx), T6(idx), 'LineWidth', 1.2);
+plot(time_days(idx), T2(idx)*1e9, 'LineWidth', 1.2);
+plot(time_days(idx), T3(idx)*1e9, 'LineWidth', 1.2);
+plot(time_days(idx), T4(idx)*1e9, 'LineWidth', 1.2);
+plot(time_days(idx), T5(idx)*1e9, 'LineWidth', 1.2);
+plot(time_days(idx), T6(idx)*1e9, 'LineWidth', 1.2);
 
 yline(0, '--k');
 
-legend('dc/dt', '-q/H', '-c0*u/deltaX', ...
-       'vd*c/H', 'u*c/deltaX', 'c*dHdt/H', ...
-       'Location', 'best');
+legend('dc/dt', '-q/H', '-c0*u/deltaX', 'vd*c/H', 'u*c/deltaX', 'c*dHdt/H', 'Location', 'best');
 
 xlabel('Time [days]');
 ylabel('Contribution [\mug/m^3/s]');
-title('Individual contributions to R_i');
+title(['Individual contributions to Ri - ' period], 'Interpreter', 'none');
 
 grid on;
 hold off;
 
-% Pearson correlation coefficient
-R_HT = corrcoef(T_celsius(:), H(:), 'Rows', 'complete');
-r_HT = R_HT(1,2);
 
-fprintf('Correlation between H and temperature: %.3f\n', r_HT);
-
-
-%% 9. Simulation of PM2.5 concentrations
-
+%% 10. Simulation of PM2.5 concentrations
 
 % Initial conditions and concentration limits
 C_i_max = max(C_i); 
 C_i_min = min(C_i);
-
 c_init = C_i(1);
-t_init = 0;
 
 % Numerical simulation
 C_simulated = simulation_mex(c_init, Ri, qi, H, vd, C_i0, wind_speed, delta_x, t);
@@ -492,15 +453,8 @@ C_simulated_raw = C_simulated;
 C_simulated_raw_ug = C_simulated_raw * 1e9;
 
 % Restrict simulated concentrations to the monthly CAMS range
-% to avoid abnormal values caused by the model
-for i = 1:length(C_simulated)
-    if C_simulated(i) > C_i_max
-        C_simulated(i) = C_i_max;
-    end
-    if C_simulated(i) < C_i_min
-        C_simulated(i) = C_i_min;
-    end
-end
+C_simulated(C_simulated > C_i_max) = C_i_max;
+C_simulated(C_simulated < C_i_min) = C_i_min;
 
 % Convert simulated concentrations to µg/m³
 C_simulated_ug = C_simulated * 1e9;
@@ -532,36 +486,33 @@ MAPE = mean(abs((C_simulated_ug - C_i_ug) ./ C_i_ug)) * 100;
 
 fprintf('\nThe simulated concentrations deviate on average by %.2f %% from the CAMS concentrations.\n', MAPE);
 
-%% 10. Emission reduction scenarios
 
-% 10.1. Define the emission reduction scenario
+%% 11. Emission reduction scenarios
+
+% 11.1. Define the emission reduction scenario
 % User-defined emission reduction [%]
 reduction = input('Enter the emission reduction to apply (0-100 %): ');
+
+if reduction < 0 || reduction > 100
+    error('Emission reduction must be between 0 and 100%%.');
+end
 
 % Apply the reduction factor to the reference emission flux
 qi_reduced = qi * (1 - reduction/100);
 
-% 10.2. Simulate PM2.5 concentrations with reduced emissions
+% 11.2. Simulate PM2.5 concentrations with reduced emissions
 % Only the emission flux is modified.
-% All other model parameters remain unchanged.
-C_reduced = simulation_mex(c_init, Ri, qi_reduced, H, vd, ...
-    C_i0, wind_speed, delta_x, t);
+% All other model parameters, including Ri, remain unchanged.
+C_reduced = simulation_mex(c_init, Ri, qi_reduced, H, vd, C_i0, wind_speed, delta_x, t);
 
 % Restrict reduced concentrations to the monthly CAMS range
-% to avoid abnormal values caused by the model
-for i = 1:length(C_reduced)
-    if C_reduced(i) > C_i_max
-        C_reduced(i) = C_i_max;
-    end
-    if C_reduced(i) < C_i_min
-        C_reduced(i) = C_i_min;
-    end
-end
+C_reduced(C_reduced > C_i_max) = C_i_max;
+C_reduced(C_reduced < C_i_min) = C_i_min;
 
 % Convert concentrations from kg/m³ to µg/m³
 C_reduced_ug = C_reduced * 1e9;
 
-% 10.3. Evaluate the reduction in monthly mean concentrations
+% 11.3. Evaluate the reduction in monthly mean concentrations
 % Monthly mean concentrations [µg/m³]
 C_mean_reference = mean(C_simulated_ug);
 C_mean_reduced = mean(C_reduced_ug);
@@ -591,7 +542,7 @@ legend('Reference simulation', ...
        'Location', 'best');
 grid on;
 
-% 10.4. Evaluate exceedances of the WHO daily guideline
+% 11.4. Evaluate exceedances of the WHO daily guideline
 % WHO daily air quality guideline [µg/m^3]
 WHO_limit = 15;
 
@@ -613,38 +564,65 @@ fprintf('Emission reduction scenario (%.1f %%): %d days\n', ...
         reduction, days_reference_reduction);
 
 
-%% Sensitivity analysis of the deposition velocity
+%% 12. Sensitivity analysis of dry deposition velocity
 
-% Gravitational settling velocity [m/s]
-vg = 3.7e-5;
+if strcmp(period, '01_2024')
 
-% Empirical coefficient for urban surfaces [-]
-a1 = 0.0043;
+    % 12.1. Import friction velocity (ERA5)
+    file_friction_velocity = fullfile(project_folder, folder, ['friction_velocity_' period '.nc']);
 
-% Time-dependent dry deposition velocity [m/s]
-vd_variable = vg + a1 .* u_star;
+    friction_velocity = ncread(file_friction_velocity, 'zust');
+    lat_friction_velocity = ncread(file_friction_velocity, 'latitude');
+    lon_friction_velocity = ncread(file_friction_velocity, 'longitude');
 
+    % 12.2. Select grid points within the study domain
+    idx_lat_friction_velocity = find(lat_friction_velocity >= lat_south & lat_friction_velocity <= lat_north);
+    idx_lon_friction_velocity = find(lon_friction_velocity >= lon_west & lon_friction_velocity <= lon_east);
 
-% Simulation with modified deposition velocity
-C_sensitivity = simulation_mex(c_init, Ri, qi, H, vd_variable, C_i0, wind_speed, delta_x, t);
+    friction_velocity_box = friction_velocity(idx_lon_friction_velocity, idx_lat_friction_velocity, :);
 
-% Convert concentrations to µg/m³
-C_sensitivity_ug = C_sensitivity * 1e9;
+    % 12.3. Spatial mean of friction velocity [m/s]
+    u_star = squeeze(mean(friction_velocity_box, [1 2], 'omitnan'));
 
+    % 12.4. Calculate time-dependent dry deposition velocity [m/s]
+    vg = 3.7e-5;  % Gravitational settling velocity [m/s]
+    a1 = 0.0043;  % Empirical coefficient for urban surfaces
 
-figure;
-hold on;
+    vd_variable = double(vg + a1 .* u_star);
 
-plot(t/86400, C_simulated_raw_ug,'b', 'LineWidth', 1.2);
+    % 12.5. Simulation with time-dependent deposition velocity
+    Ri_variable = equadiffv2_mex(c_smooth, qi, H, vd_variable, C_i0, wind_speed, delta_x, t);
 
-plot(t/86400, C_sensitivity_ug, 'r', 'LineWidth', 1.2);
+    C_sensitivity = simulationv2_mex(c_init, Ri_variable, qi, H, vd_variable, C_i0, wind_speed, delta_x, t);
 
-xlabel('Time [days]');
-ylabel('PM2.5 concentration [\mug/m^3]');
+    C_sensitivity_ug = C_sensitivity * 1e9;
 
-title('Influence of time-dependent dry deposition velocity');
+    % 12.6. Comparison of simulated concentrations
+    figure;
+    hold on;
 
-legend('Constant v_d', 'Variable v_d', 'Location', 'best');
+    plot(t/86400, C_simulated_raw_ug, 'b', 'LineWidth', 1.2);
+    plot(t/86400, C_sensitivity_ug, '--g', 'LineWidth', 1.2);
 
-grid on;
-hold off;
+    xlabel('Time [days]');
+    ylabel('PM2.5 concentration [\mug/m^3]');
+
+    title('Influence of time-dependent dry deposition velocity');
+
+    legend(sprintf('Constant v_d = %.6f m/s', vd), ...
+           'Time-dependent v_d', ...
+           'Location', 'best');
+
+    xlim([0 max(t)/86400]);
+
+    grid on;
+    hold off;
+
+    % Mean concentrations
+    mean_C_variable = mean(C_sensitivity_ug);
+    mean_C_constant = mean(C_simulated_raw_ug);
+
+    fprintf('Mean concentration (variable vd): %.2f µg/m³\n', mean_C_variable);
+    fprintf('Mean concentration (constant vd): %.2f µg/m³\n', mean_C_constant);
+
+end
