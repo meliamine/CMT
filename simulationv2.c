@@ -1,5 +1,6 @@
 #include <stdlib.h>
 #include "mex.h"
+#include <math.h>
 
 
 double * simulation(double ci0, double * R, double * q, double * H, double * vd, double * c0, double * u, double deltaX, double * t, int lenfile) {
