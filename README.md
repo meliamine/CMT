@@ -32,7 +32,7 @@ Several inputs are to make, depending on the month, the year and the percentage 
 ## Credits
 The work was splited like following:
 - Lina Monticelli wrote the code part in MATLAB, collected, cleaned the data and plotted the graphs;
-- Mélia Rochat wrote the code part in C (functions and mex files), the README file and the report, except the part on data collecting and cleaning.
+- Mélia Rochat wrote the code part in C (functions and mex files), the README file and the report, except the Practical approach part.
 
 We acknowledge that we made use of AI to understand particular concepts of atmospheric chemistry that we needed for the project and to proofread some parts of the code.
 
