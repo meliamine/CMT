@@ -14,10 +14,16 @@ Prerequisite tools:
 Open the main_sofia.m file and write the commands 
 ```
 mex -R2018a equadiff_mex.c equadiff.c
-```
-and 
+``` 
 ```
 mex -R2018a simulation_mex.c simulation.c
+```
+```
+mex -R2018a equadiffv2_mex.c equadiffv2.c
+```
+and
+```
+mex -R2018a simulationv2_mex.c simulationv2.c
 ```
 in the terminal to compile the files written in C. 
 
