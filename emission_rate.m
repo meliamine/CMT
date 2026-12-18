@@ -1,10 +1,11 @@
 % CMT Project - PM2.5 emissions in Sofia
-% Calculation of the hourly emission flux q(t)
-% Selected period for parameter calculations
+% Function used by main_sofia.m to calculate the hourly PM2.5
+% emission flux for the selected month.
 
 function q = emission_rate(month, year, lat_north, lat_south, lon_west, lon_east, A_box)
 
-%% 1. import emission files
+%% 1. Select emission files
+
 project_folder = fileparts(mfilename('fullpath'));
 folder = fullfile(project_folder, 'data', 'data_emissions');
 folder_year = fullfile(folder, num2str(year));
@@ -13,7 +14,7 @@ folder_year = fullfile(folder, num2str(year));
 files = dir(fullfile(folder_year, ...
     sprintf('PM2_5_*_2026_GRID_%04d.txt', year)));
 
-% Exclude the file containing total emissions
+% Exclude total emissions to avoid double counting
 files = files(~contains({files.name}, 'PM2_5_NT_'));
 
 % Check if emission files are available
@@ -21,22 +22,21 @@ if isempty(files)
     error('No emission files found for the selected year.');
 end
 
-% Display the selected files (optional)
-% disp({files.name}');
-
 %% 2. Calculate annual emissions for each sector
 
+% Define column names
 columns = {'ISO2', 'YEAR', 'SECTOR', 'POLLUTANT', ...
            'LONGITUDE', 'LATITUDE', 'UNIT', 'EMISSION'};
 
 % Initialize vectors
-E_annual = zeros(length(files), 1);
-n_cells = zeros(length(files), 1);
-sectors = strings(length(files), 1);
+n_files = length(files);
+E_annual = zeros(n_files, 1);
+n_cells = zeros(n_files, 1);
+sectors = strings(n_files, 1);
 
-for i = 1:length(files)
+for i = 1:n_files
 
-    % Import the file
+    % Read emission data
     filename = fullfile(folder_year, files(i).name);
 
     data = readtable(filename, ...
@@ -46,14 +46,14 @@ for i = 1:length(files)
 
     data.Properties.VariableNames = columns;
 
-    % Select cells inside the Sofia box
+    % Select Bulgarian grid cells within the study box
     sofia = data(strcmp(data.ISO2, 'BG') & ...
         data.LATITUDE >= lat_south & ...
         data.LATITUDE <= lat_north & ...
         data.LONGITUDE >= lon_west & ...
         data.LONGITUDE <= lon_east, :);
 
-    % Store results for each sector
+    % Store annual emissions, cell counts and sector names
     E_annual(i) = sum(sofia.EMISSION);
     n_cells(i) = height(sofia);
     sectors(i) = string(data.SECTOR{1});
@@ -92,7 +92,8 @@ regions = string(profiles.("Region/country"));
 activities = string(profiles.("Activity sector description"));
 profile_year = profiles.Year;
 
-% Initialize uniform monthly emission profiles
+% Assume a uniform monthly distribution for sectors without
+% a specific EDGAR temporal profile
 f_monthly = ones(13,12) / 12;
 
 % A - PublicPower
@@ -150,18 +151,15 @@ end
 
 % Calculate monthly emissions [Mg/month]
 E_monthly = E_annual .* f;
-
-% Total monthly emissions [Mg/month]
 E_monthly_total = sum(E_monthly);
 
 % Calculate monthly contribution of each sector [%]
 contribution_monthly = 100 * E_monthly / E_monthly_total;
 
-% Create the monthly results table
+% Rank sectors by decreasing contribution
 results_monthly = table(sectors, E_monthly, contribution_monthly, ...
     'VariableNames', {'Sector', 'Emissions_Mg', 'Contribution_percent'});
 
-% Sort sectors by decreasing monthly contribution
 results_monthly = sortrows(results_monthly, ...
                            'Contribution_percent', 'descend');
 
@@ -177,6 +175,7 @@ fprintf('Main contributor: %s (%.2f %%)\n', ...
 % Display total monthly emissions
 fprintf('Total emissions for %02d/%04d: %.3f Mg\n', ...
     month, year, E_monthly_total);
+
 %% 5. Calculate the mean monthly emission flux
 
 % Convert emissions from Mg to kg
@@ -189,7 +188,6 @@ N_hours = eomday(year, month) * 24;
 q_mean = E_monthly_kg / (A_box * N_hours);
 
 fprintf('Mean emission flux: %.6e kg/m²/h\n', q_mean);
-
 
 %% 6. Return the emission rate
 
