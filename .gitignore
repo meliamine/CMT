@@ -2,3 +2,5 @@
 /data/data_01_2024/concentration_PM2.5_01_2024.nc
 *.mexmaci64
 /Box_determination/box_determination
+
+.vscode/
