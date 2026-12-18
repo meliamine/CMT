@@ -6,7 +6,7 @@ int main(void)
     // Open the three CSV files
     FILE *file_CAMS = fopen("CAMS_coordinates.csv", "r");
     FILE *file_ERA5 = fopen("ERA5_coordinates.csv", "r");
-    FILE *file_CEIP = fopen("data_01_2024/emissions_PM25_Sofia_2024.csv", "r");
+    FILE *file_CEIP = fopen("emissions_PM25_Sofia_2024.csv", "r");
 
     // Check if the files were opened correctly
     if (!file_CAMS || !file_ERA5 || !file_CEIP)
@@ -82,8 +82,6 @@ int main(void)
     double lat_max = 43.00;
     double lon_min = 23.00;
     double lon_max = 23.75;
-
-
 
     // Define the dimensions of the graph [pixels]
     double width = 750;
@@ -172,7 +170,7 @@ int main(void)
             x - 6, y + 6, x + 6, y - 6);
     }
 
-    // Sofia city centre
+    // Sofia city center
     double lat_Sofia = 42.69751;
     double lon_Sofia = 23.32415;
 
@@ -370,7 +368,5 @@ fprintf(svg,
     fclose(file_CEIP);
 
    
-
-
     return 0;
 }
