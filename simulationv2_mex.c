@@ -9,6 +9,7 @@ double * simulation(double ci0, double * R, double * q, double * H, double * vd,
 
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
 
+    // this function's goal is to make the correspondence between the parameters in C and the parameters in MATLAB
     // Verify that we have the right sizes of inputs and outputs of the function simulation
     if (nrhs != 9 || nlhs != 1) {
         mexErrMsgIdAndTxt("equadiff:arguments",
