@@ -6,9 +6,8 @@ close all;
 
 %% Selection of the study period
 
-% User inputs
 month = input('Enter the month (1-12): ');
-year = input('Enter the year: ');
+year = 2024;
 
 % Validate inputs
 if month < 1 || month > 12 || mod(month,1) ~= 0
