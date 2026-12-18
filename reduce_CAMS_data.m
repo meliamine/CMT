@@ -1,3 +1,7 @@
+% CMT Project
+% This script reduces the size of the CAMS dataset by extracting
+% PM2.5 concentrations in the area surrounding Sofia (bigger than our box).
+
 clear;
 clc;
 
@@ -11,12 +15,9 @@ folder = ['data_' period];
 % Define the project folder
 project_folder = fileparts(mfilename('fullpath'));
 
-% Import CAMS data
+% Define the CAMS file path
 file_CAMS = fullfile(project_folder, folder, ...
     ['concentration_PM2.5_' period '.nc']);
-
-% Display the file structure
-ncdisp(file_CAMS);
 
 %% Geographic selection
 
@@ -31,9 +32,8 @@ lat_max = 42.95;
 lon_min = 22.95;
 lon_max = 23.75;
 
-% Numerical tolerance for geographic coordinates
-tol = 1e-6;
 % Select geographic points
+tol = 1e-6;  % Numerical tolerance for rounding errors
 idx_lat = find(lat >= lat_min-tol & lat <= lat_max+tol);
 idx_lon = find(lon >= lon_min-tol & lon <= lon_max+tol);
 
@@ -42,12 +42,7 @@ lat_reduced = lat(idx_lat);
 lon_reduced = lon(idx_lon);
 
 % Extract PM2.5 concentrations around Sofia
-pm2p5_reduced = ncread(file_CAMS, 'pm2p5', ...
-    [idx_lon(1), idx_lat(1), 1], ...
-    [length(idx_lon), length(idx_lat), length(time)]);
-
-% Check the dimensions
-size(pm2p5_reduced)
+pm2p5_reduced = ncread(file_CAMS, 'pm2p5', [idx_lon(1), idx_lat(1), 1], [length(idx_lon), length(idx_lat), length(time)]);
 
 %% Save reduced CAMS data
 
@@ -55,20 +50,18 @@ size(pm2p5_reduced)
 file_reduced = fullfile(project_folder, folder, ...
     ['PM2.5_concentration_reduced_' period '.nc']);
 
-% Create variables
-nccreate(file_reduced, 'lon', ...
-    'Dimensions', {'lon', length(lon_reduced)});
+% Define dimensions
+n_lon = length(lon_reduced);
+n_lat = length(lat_reduced);
+n_time = length(time);
 
-nccreate(file_reduced, 'lat', ...
-    'Dimensions', {'lat', length(lat_reduced)});
-
-nccreate(file_reduced, 'time', ...
-    'Dimensions', {'time', length(time)});
+% Create NetCDF variables
+nccreate(file_reduced, 'lon', 'Dimensions', {'lon', n_lon});
+nccreate(file_reduced, 'lat', 'Dimensions', {'lat', n_lat});
+nccreate(file_reduced, 'time', 'Dimensions', {'time', n_time});
 
 nccreate(file_reduced, 'pm2p5', ...
-    'Dimensions', {'lon', length(lon_reduced), ...
-                   'lat', length(lat_reduced), ...
-                   'time', length(time)}, ...
+    'Dimensions', {'lon', n_lon, 'lat', n_lat, 'time', n_time}, ...
     'Datatype', 'single');
 
 % Write reduced data
@@ -77,15 +70,12 @@ ncwrite(file_reduced, 'lat', lat_reduced);
 ncwrite(file_reduced, 'time', time);
 ncwrite(file_reduced, 'pm2p5', pm2p5_reduced);
 
-% Preserve original units
+% Define variable units
+ncwriteatt(file_reduced, 'lon', 'units', 'degrees_east');
+ncwriteatt(file_reduced, 'lat', 'units', 'degrees_north');
+
 ncwriteatt(file_reduced, 'time', 'units', ...
     ncreadatt(file_CAMS, 'time', 'units'));
 
 ncwriteatt(file_reduced, 'pm2p5', 'units', ...
     ncreadatt(file_CAMS, 'pm2p5', 'units'));
-
-ncwriteatt(file_reduced, 'lon', 'units', 'degrees_east');
-ncwriteatt(file_reduced, 'lat', 'units', 'degrees_north');
-
-% Check the reduced file
-ncdisp(file_reduced);
