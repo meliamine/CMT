@@ -9,6 +9,7 @@ double *equadiff(double * c, double * q, double * H, double vd, double * c0, dou
 
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
 
+    // this function's goal is to make the correspondence between the parameters in C and the parameters in MATLAB
     // Verify that we have the right sizes of inputs and outputs of the function equadiff
     if (nrhs != 8 || nlhs != 1) {
         mexErrMsgIdAndTxt("equadiff:arguments",
